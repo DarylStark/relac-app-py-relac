@@ -464,6 +464,15 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert (
         '<th scope="col" class="right fit-content">Language</th>' in books_page
     )
+    assert (
+        '<th scope="col" class="center fit-content" '
+        'data-filter-type="number">Works</th>'
+    ) in books_page
+    assert (
+        '<th scope="col" class="right fit-content" '
+        'data-filter-type="number" data-filter-unit="percent">'
+        'Works read</th>'
+    ) in books_page
     medium_format_cell = re.search(
         r'<td data-sort-value="ebook" data-filter-values=\'([^\']*)\' '
         r'data-filter-groups=\'([^\']*)\'>',
@@ -501,6 +510,57 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     )
     assert language_fact is not None
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
+
+
+def test_books_without_a_publisher_or_imprint_have_no_value_filter_options(
+    tmp_path: Path,
+) -> None:
+    """Include missing publishers and imprints in their No value options."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'library.yml').write_text(
+        'relac:\n'
+        '  title: Test Library\n'
+        '  owner: owner.test\n'
+        'owner.test:\n'
+        '  name: Test Owner\n'
+        'publisher.sample:\n'
+        '  name: Sample Publisher\n'
+        'book.unpublished:\n'
+        '  title: Unpublished book\n'
+        '  medium: ebook\n'
+        '  format: epub-drm\n'
+        'book.no_imprint:\n'
+        '  title: Book without an imprint\n'
+        '  publisher: publisher.sample\n'
+        '  medium: ebook\n'
+        '  format: epub-drm\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    books_page = (output / 'books.html').read_text(encoding='utf-8')
+    publisher_cells = re.findall(
+        r'<td data-filter-values=\'([^\']*)\' '
+        r'data-filter-groups=\'([^\']*)\'>.*?</td>',
+        books_page,
+        re.DOTALL,
+    )
+    assert len(publisher_cells) == 2
+    assert json.loads(publisher_cells[0][0]) == []
+    assert json.loads(publisher_cells[0][1]) == {
+        'Publisher': [''],
+        'Imprint': [''],
+    }
+    assert json.loads(publisher_cells[1][0]) == ['Sample Publisher']
+    assert json.loads(publisher_cells[1][1]) == {
+        'Publisher': ['Sample Publisher'],
+        'Imprint': [''],
+    }
 
 
 def test_generated_analysis_pages_have_read_status_controls(
@@ -762,6 +822,14 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert re.search(
         r'<a href="reading-challenges\.html"\s*>Reading challenges</a>',
         sessions_page,
+    )
+    assert '<select id="reading-sessions-chart-period">' in sessions_page
+    for period in ('day', 'week', 'month', 'year'):
+        assert f'<option value="{period}"' in sessions_page
+    assert '<option value="week" selected>Week</option>' in sessions_page
+    assert (
+        '<input id="reading-sessions-chart-cumulative" type="checkbox" checked>'
+        in sessions_page
     )
     assert (
         '<th scope="col" data-sort-type="date" data-filter-type="date" '

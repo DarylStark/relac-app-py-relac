@@ -54,8 +54,6 @@
             {% for illustrator in work_edition.illustrator_objs %}
                 {% if not loop.first %}, {% endif %}{{ entity_link(illustrator, illustrator.name) }}
             {% endfor %}
-        {% else %}
-            Unspecified
         {% endif %}
     </td>
     <td data-filter-values='{{ (work_edition.translator_objs | map(attribute="name") | list or ["Unspecified"]) | tojson }}'>
@@ -63,15 +61,11 @@
             {% for translator in work_edition.translator_objs %}
                 {% if not loop.first %}, {% endif %}{{ entity_link(translator, translator.name) }}
             {% endfor %}
-        {% else %}
-            Unspecified
         {% endif %}
     </td>
     <td class="right fit-content" data-sort-value="{{ work_edition.release_date.isoformat() if work_edition.release_date else '' }}" data-filter-values='{{ ([work_edition.release_date.isoformat()] if work_edition.release_date else ["Unspecified"]) | tojson }}'>
         {% if work_edition.release_date %}
             <time datetime="{{ work_edition.release_date.isoformat() }}" data-local-date>{{ work_edition.release_date }}</time>
-        {% else %}
-            Unspecified
         {% endif %}
     </td>
     <td>{{ work_edition.edition_type.value | enum_label }}</td>
