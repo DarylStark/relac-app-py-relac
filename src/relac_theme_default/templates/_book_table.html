@@ -41,7 +41,7 @@
 {% set book_publisher = book.publisher_obj.name if book.publisher_obj else '' %}
 {% set book_imprint = book.publisher_obj.imprint if book.publisher_obj and book.publisher_obj.imprint else '' %}
 {% set publisher_values = ([book_publisher] if book_publisher else []) + ([book_imprint] if book_imprint else []) %}
-{% set publisher_filter_groups = {"Publisher": ([book_publisher] if book_publisher else []), "Imprint": ([book_imprint] if book_imprint else [])} %}
+{% set publisher_filter_groups = {"Publisher": ([book_publisher] if book_publisher else [""]), "Imprint": ([book_imprint] if book_imprint else [""])} %}
 {% set medium_values = [book.medium.value | enum_label, book_format | enum_label] %}
 {% set medium_filter_groups = {"Medium": [book.medium.value | enum_label], "Format": [book_format | enum_label]} %}
 {% set language_values = book.languages | map("language") | list %}

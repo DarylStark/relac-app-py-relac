@@ -503,6 +503,57 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
 
 
+def test_books_without_a_publisher_or_imprint_have_no_value_filter_options(
+    tmp_path: Path,
+) -> None:
+    """Include missing publishers and imprints in their No value options."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'library.yml').write_text(
+        'relac:\n'
+        '  title: Test Library\n'
+        '  owner: owner.test\n'
+        'owner.test:\n'
+        '  name: Test Owner\n'
+        'publisher.sample:\n'
+        '  name: Sample Publisher\n'
+        'book.unpublished:\n'
+        '  title: Unpublished book\n'
+        '  medium: ebook\n'
+        '  format: epub-drm\n'
+        'book.no_imprint:\n'
+        '  title: Book without an imprint\n'
+        '  publisher: publisher.sample\n'
+        '  medium: ebook\n'
+        '  format: epub-drm\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    books_page = (output / 'books.html').read_text(encoding='utf-8')
+    publisher_cells = re.findall(
+        r'<td data-filter-values=\'([^\']*)\' '
+        r'data-filter-groups=\'([^\']*)\'>.*?</td>',
+        books_page,
+        re.DOTALL,
+    )
+    assert len(publisher_cells) == 2
+    assert json.loads(publisher_cells[0][0]) == []
+    assert json.loads(publisher_cells[0][1]) == {
+        'Publisher': [''],
+        'Imprint': [''],
+    }
+    assert json.loads(publisher_cells[1][0]) == ['Sample Publisher']
+    assert json.loads(publisher_cells[1][1]) == {
+        'Publisher': ['Sample Publisher'],
+        'Imprint': [''],
+    }
+
+
 def test_generated_analysis_pages_have_read_status_controls(
     tmp_path: Path,
 ) -> None:
