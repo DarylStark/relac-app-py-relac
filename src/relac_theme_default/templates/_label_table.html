@@ -20,6 +20,7 @@
                     <th scope="col" class="right fit-content" data-sort-type="number">Books</th>
                     <th scope="col" class="right fit-content" data-sort-type="number">Owners</th>
                     <th scope="col" class="right fit-content" data-sort-type="number">Collections</th>
+                    <th scope="col" class="right fit-content" data-sort-type="number">Resources</th>
                 </tr>
             </thead>
             <tbody>
@@ -31,6 +32,9 @@
                                 <pre>{{ resources | length }}</pre>
                             </td>
                         {% endfor %}
+                        <td class="right fit-content" data-sort-value="{{ label.resource_count }}">
+                            <pre>{{ label.resource_count }}</pre>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>

@@ -1637,6 +1637,21 @@ class Label(ResourceBase):
         default_factory=list, exclude=True
     )
 
+    @property
+    def resource_count(self) -> int:
+        """Retrieve the total number of resources."""
+        return (
+            len(self.contributor_objs)
+            + len(self.work_objs)
+            + len(self.work_edition_objs)
+            + len(self.series_objs)
+            + len(self.reading_list_objs)
+            + len(self.reading_session_objs)
+            + len(self.book_objs)
+            + len(self.owner_objs)
+            + len(self.book_collection_objs)
+        )
+
 
 class ReadingListItem(BaseModel):
     """A item in a reading list."""
