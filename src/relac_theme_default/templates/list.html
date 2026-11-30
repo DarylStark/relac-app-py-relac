@@ -33,9 +33,11 @@
           <div class="detail-fact">
             <dt>Inherited lists</dt>
             <dd>
+              <span>
               {% for inherited_list in list.inherit_objs %}
               <a href="{{ inherited_list.id }}.html">{{ inherited_list.name }}</a>{% if not loop.last %}, {% endif %}
               {% endfor %}
+              </span>
             </dd>
           </div>
           {% endif %}
