@@ -464,6 +464,15 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert (
         '<th scope="col" class="right fit-content">Language</th>' in books_page
     )
+    assert (
+        '<th scope="col" class="center fit-content" '
+        'data-filter-type="number">Works</th>'
+    ) in books_page
+    assert (
+        '<th scope="col" class="right fit-content" '
+        'data-filter-type="number" data-filter-unit="percent">'
+        'Works read</th>'
+    ) in books_page
     medium_format_cell = re.search(
         r'<td data-sort-value="ebook" data-filter-values=\'([^\']*)\' '
         r'data-filter-groups=\'([^\']*)\'>',

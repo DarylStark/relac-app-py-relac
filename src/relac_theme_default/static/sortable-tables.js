@@ -165,9 +165,20 @@
         }
 
         const groups = JSON.parse(cell.dataset.filterGroups);
-        return groups && typeof groups === "object" && !Array.isArray(groups)
-            ? groups
-            : {};
+        if (!groups || typeof groups !== "object" || Array.isArray(groups)) {
+            return {};
+        }
+
+        return Object.fromEntries(Object.entries(groups).map(([label, values]) => {
+            return [
+                label,
+                Array.isArray(values) && values.length === 0 ? [""] : values
+            ];
+        }));
+    };
+
+    const getFilterSelectionKey = (groupLabel, value) => {
+        return JSON.stringify([groupLabel, value]);
     };
 
     const getColumnFilterValues = (cell, isDateFilter) => {
@@ -180,6 +191,188 @@
 
     const isNumeric = (value) => {
         return value !== "" && Number.isFinite(Number(value.replace(/,/g, "")));
+    };
+
+    const parseFilterNumber = (value) => {
+        const normalizedValue = String(value).trim().replace(/,/g, "").replace(/%$/, "");
+        if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalizedValue)) {
+            return null;
+        }
+
+        const number = Number(normalizedValue);
+        return Number.isFinite(number) ? number : null;
+    };
+
+    const getFilterType = (header) => {
+        if (header.dataset.filterType === "date") {
+            return "date";
+        }
+
+        if (
+            header.dataset.filterType === "number" ||
+            header.dataset.sortType === "number"
+        ) {
+            return "number";
+        }
+
+        return "text";
+    };
+
+    const getCellTextFilterValues = (cell) => {
+        return Object.values(getFilterGroups(cell))
+            .filter(Array.isArray)
+            .flat()
+            .map(String);
+    };
+
+    const getCellNumberFilterValues = (cell) => {
+        if (!cell) {
+            return [];
+        }
+
+        const countValues = Array.from(cell.querySelectorAll(".availability-count"))
+            .map((count) => parseFilterNumber(count.textContent ?? ""))
+            .filter((value) => value !== null);
+        if (countValues.length > 0) {
+            return countValues;
+        }
+
+        const sortValue = cell.dataset.sortValue;
+        if (sortValue !== undefined) {
+            const value = parseFilterNumber(sortValue);
+            return value === null ? [] : [value];
+        }
+
+        const value = parseFilterNumber(cell.textContent ?? "");
+        return value === null ? [] : [value];
+    };
+
+    const getCellDateFilterValues = (cell) => {
+        if (!cell) {
+            return [];
+        }
+
+        const value = cell.dataset.sortValue ||
+            cell.querySelector("time[datetime]")?.dateTime ||
+            getFilterValues(cell).find((candidate) => {
+                return /^\d{4}-\d{2}-\d{2}$/.test(String(candidate));
+            });
+        return value && getDateFilterDate(String(value))
+            ? [String(value)]
+            : [];
+    };
+
+    const filterCriterionOptions = {
+        text: [
+            ["equals", "Equals"],
+            ["not-equal", "Does not equal"],
+            ["begins-with", "Begins with"],
+            ["ends-with", "Ends with"],
+            ["contains", "Contains"],
+            ["not-contains", "Does not contain"]
+        ],
+        number: [
+            ["equals", "Equals"],
+            ["not-equal", "Does not equal"],
+            ["greater-than", "Greater than"],
+            ["greater-or-equal", "Greater than or equal to"],
+            ["less-than", "Less than"],
+            ["less-or-equal", "Less than or equal to"],
+            ["between", "Between"]
+        ],
+        date: [
+            ["on", "Is"],
+            ["before", "Before"],
+            ["after", "After"],
+            ["between", "Between"]
+        ]
+    };
+
+    const isFilterCriterionValid = (filterType, criterion) => {
+        if (
+            !criterion ||
+            !filterCriterionOptions[filterType]?.some(([operator]) => operator === criterion.operator) ||
+            typeof criterion.value !== "string" ||
+            criterion.value === ""
+        ) {
+            return false;
+        }
+
+        if (criterion.operator === "between") {
+            if (typeof criterion.secondValue !== "string" || criterion.secondValue === "") {
+                return false;
+            }
+
+            if (filterType === "number") {
+                const firstValue = parseFilterNumber(criterion.value);
+                const secondValue = parseFilterNumber(criterion.secondValue);
+                return firstValue !== null &&
+                    secondValue !== null &&
+                    firstValue <= secondValue;
+            }
+
+            return filterType === "date" &&
+                getDateFilterDate(criterion.value) !== null &&
+                getDateFilterDate(criterion.secondValue) !== null &&
+                criterion.value <= criterion.secondValue;
+        }
+
+        if (filterType === "number") {
+            return parseFilterNumber(criterion.value) !== null;
+        }
+
+        if (filterType === "date") {
+            return getDateFilterDate(criterion.value) !== null;
+        }
+
+        return true;
+    };
+
+    const matchesFilterCriterion = (cell, filterType, criterion) => {
+        if (filterType === "number") {
+            const values = getCellNumberFilterValues(cell);
+            const value = parseFilterNumber(criterion.value);
+            const secondValue = parseFilterNumber(criterion.secondValue ?? "");
+            const predicates = {
+                equals: (candidate) => candidate === value,
+                "not-equal": (candidate) => candidate !== value,
+                "greater-than": (candidate) => candidate > value,
+                "greater-or-equal": (candidate) => candidate >= value,
+                "less-than": (candidate) => candidate < value,
+                "less-or-equal": (candidate) => candidate <= value,
+                between: (candidate) => candidate >= value && candidate <= secondValue
+            };
+            return values.some(predicates[criterion.operator]);
+        }
+
+        if (filterType === "date") {
+            const values = getCellDateFilterValues(cell);
+            const predicates = {
+                on: (candidate) => candidate === criterion.value,
+                before: (candidate) => candidate < criterion.value,
+                after: (candidate) => candidate > criterion.value,
+                between: (candidate) => {
+                    return candidate >= criterion.value && candidate <= criterion.secondValue;
+                }
+            };
+            return values.some(predicates[criterion.operator]);
+        }
+
+        const query = criterion.value.toLocaleLowerCase();
+        const predicates = {
+            equals: (candidate) => candidate === query,
+            "not-equal": (candidate) => candidate !== query,
+            "begins-with": (candidate) => candidate.startsWith(query),
+            "ends-with": (candidate) => candidate.endsWith(query),
+            contains: (candidate) => candidate.includes(query),
+            "not-contains": (candidate) => !candidate.includes(query)
+        };
+        const values = getCellTextFilterValues(cell)
+            .map((value) => value.toLocaleLowerCase());
+        const matches = values.map(predicates[criterion.operator]);
+        return criterion.operator === "not-equal" || criterion.operator === "not-contains"
+            ? matches.length > 0 && matches.every(Boolean)
+            : matches.some(Boolean);
     };
 
     const compareValues = (
@@ -275,6 +468,8 @@
         emptyStateCell.colSpan = headers.length;
         const selectedValuesByColumn = new Map();
         const filterValuesByGroupByColumn = new Map();
+        const filterCriteriaByColumn = new Map();
+        const filterTypesByColumn = new Map();
         const sortActionsByColumn = new Map();
         const tableKey = table.id || "table";
         const itemName = table.id
@@ -286,7 +481,6 @@
         const columnKeyCounts = new Map();
         const columnKeys = headers.map((header) => {
             const label = header.textContent.trim();
-            const isDateFilter = header.dataset.filterType === "date";
             const occurrence = (columnKeyCounts.get(label) ?? 0) + 1;
             columnKeyCounts.set(label, occurrence);
             return `${label}:${occurrence}`;
@@ -565,33 +759,46 @@
                 const toggle = row.querySelector("[data-row-detail-toggle]");
                 const isExpanded = toggle?.getAttribute("aria-expanded") === "true";
                 const isHidden = Array.from(selectedValuesByColumn).some(([columnIndex, selectedValues]) => {
-                    if (selectedValues.size === 0) {
+                    const criterion = filterCriteriaByColumn.get(columnIndex);
+                    if (selectedValues.size === 0 && !criterion) {
                         return false;
                     }
 
                     const cell = rowCells.get(row)[columnIndex];
-                    const isDateFilter = headers[columnIndex].dataset.filterType === "date";
-                    if (isDateFilter) {
-                        return !getColumnFilterValues(cell, true)
-                            .some((value) => selectedValues.has(value));
+                    let matchesSelectedValues = true;
+                    if (selectedValues.size > 0) {
+                        if (filterTypesByColumn.get(columnIndex) === "date") {
+                            matchesSelectedValues = getColumnFilterValues(cell, true)
+                                .some((value) => selectedValues.has(value));
+                        } else {
+                            const selectedGroups = Array.from(
+                                filterValuesByGroupByColumn.get(columnIndex) ?? [],
+                            ).flatMap(([groupLabel, groupValues]) => {
+                                const selectedGroupValues = Array.from(groupValues)
+                                    .filter((value) => selectedValues.has(
+                                        getFilterSelectionKey(groupLabel, value),
+                                    ));
+                                return selectedGroupValues.length > 0
+                                    ? [[groupLabel, new Set(selectedGroupValues)]]
+                                    : [];
+                            });
+                            const cellGroups = getFilterGroups(cell);
+                            matchesSelectedValues = selectedGroups.every(([groupLabel, groupValues]) => {
+                                const values = cellGroups[groupLabel];
+                                return Array.isArray(values) && values.some(
+                                    (value) => groupValues.has(String(value)),
+                                );
+                            });
+                        }
                     }
 
-                    const selectedGroups = Array.from(
-                        filterValuesByGroupByColumn.get(columnIndex) ?? [],
-                    ).flatMap(([groupLabel, groupValues]) => {
-                        const selectedGroupValues = Array.from(groupValues)
-                            .filter((value) => selectedValues.has(value));
-                        return selectedGroupValues.length > 0
-                            ? [[groupLabel, new Set(selectedGroupValues)]]
-                            : [];
-                    });
-                    const cellGroups = getFilterGroups(cell);
-                    return !selectedGroups.every(([groupLabel, groupValues]) => {
-                        const values = cellGroups[groupLabel];
-                        return Array.isArray(values) && values.some(
-                            (value) => groupValues.has(String(value)),
-                        );
-                    });
+                    return !matchesSelectedValues || Boolean(
+                        criterion && !matchesFilterCriterion(
+                            cell,
+                            filterTypesByColumn.get(columnIndex),
+                            criterion,
+                        ),
+                    );
                 });
                 row.hidden = isHidden;
                 rowDetails.get(row).forEach((detailRow) => {
@@ -615,7 +822,11 @@
             }
 
             const label = header.textContent.trim();
-            const isDateFilter = header.dataset.filterType === "date";
+            const columnCells = rows.map((row) => rowCells.get(row)[columnIndex]);
+            const filterType = getFilterType(header);
+            const isDateFilter = filterType === "date";
+            const isNumberFilter = filterType === "number";
+            filterTypesByColumn.set(columnIndex, filterType);
             const columnLabel = document.createElement("span");
             columnLabel.className = "table-column-label";
             columnLabel.setAttribute("tabindex", "0");
@@ -746,13 +957,81 @@
             selectAllButton.textContent = isDateFilter ? "Select matching" : "Select all";
             selectAllButton.disabled = true;
 
-            const selectNoneButton = document.createElement("button");
-            selectNoneButton.type = "button";
-            selectNoneButton.className = "table-column-filter-clear";
-            selectNoneButton.textContent = "Select none";
-            selectNoneButton.disabled = true;
+            const clearFilterButton = document.createElement("button");
+            clearFilterButton.type = "button";
+            clearFilterButton.className = "table-column-filter-clear";
+            clearFilterButton.textContent = "Clear filter";
+            clearFilterButton.disabled = true;
 
-            filterActions.append(search, selectAllButton, selectNoneButton);
+            filterActions.append(search, selectAllButton, clearFilterButton);
+
+            const criteriaDetails = document.createElement("details");
+            criteriaDetails.className = "table-column-filter-criteria";
+            const criteriaSummary = document.createElement("summary");
+            const criteriaTypeLabel = isDateFilter
+                ? "Date filters"
+                : isNumberFilter
+                    ? "Number filters"
+                    : "Text filters";
+            const isPercentFilter = isNumberFilter && (
+                header.dataset.filterUnit === "percent" ||
+                columnCells.some((cell) => /%\s*$/.test(getCellValue(cell)))
+            );
+            criteriaSummary.textContent = isPercentFilter
+                ? `${criteriaTypeLabel} (%)`
+                : criteriaTypeLabel;
+
+            const criteriaControls = document.createElement("div");
+            criteriaControls.className = "table-column-filter-criteria-controls";
+            const criteriaOperator = document.createElement("select");
+            criteriaOperator.setAttribute("aria-label", `${criteriaTypeLabel} for ${label}`);
+            filterCriterionOptions[filterType].forEach(([value, optionLabel]) => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = optionLabel;
+                criteriaOperator.append(option);
+            });
+
+            const criteriaValue = document.createElement("input");
+            criteriaValue.type = isDateFilter ? "date" : isNumberFilter ? "number" : "text";
+            criteriaValue.setAttribute("aria-label", `Filter value for ${label}`);
+            if (isNumberFilter) {
+                criteriaValue.step = "any";
+            }
+            if (isPercentFilter) {
+                criteriaValue.placeholder = "Value (%)";
+            }
+
+            const criteriaSecondValue = document.createElement("input");
+            criteriaSecondValue.type = criteriaValue.type;
+            criteriaSecondValue.setAttribute("aria-label", `Second filter value for ${label}`);
+            criteriaSecondValue.hidden = true;
+            if (isNumberFilter) {
+                criteriaSecondValue.step = "any";
+            }
+            if (isPercentFilter) {
+                criteriaSecondValue.placeholder = "Through (%)";
+            }
+
+            const applyCriteriaButton = document.createElement("button");
+            applyCriteriaButton.type = "button";
+            applyCriteriaButton.className = "table-column-filter-clear";
+            applyCriteriaButton.textContent = "Apply";
+            applyCriteriaButton.disabled = true;
+
+            const clearCriteriaButton = document.createElement("button");
+            clearCriteriaButton.type = "button";
+            clearCriteriaButton.className = "table-column-filter-clear";
+            clearCriteriaButton.textContent = "Clear criteria";
+            clearCriteriaButton.disabled = true;
+            criteriaControls.append(
+                criteriaOperator,
+                criteriaValue,
+                criteriaSecondValue,
+                applyCriteriaButton,
+                clearCriteriaButton,
+            );
+            criteriaDetails.append(criteriaSummary, criteriaControls);
 
             const options = document.createElement("div");
             options.className = "table-column-filter-options";
@@ -790,14 +1069,51 @@
             });
 
             const selectedValues = new Set();
-            const filterValues = new Set();
             selectedValuesByColumn.set(columnIndex, selectedValues);
             const filterParameter = `relac.filter.${tableKey}.${columnIndex}`;
+            const criteriaParameter = `relac.filterCriteria.${tableKey}.${columnIndex}`;
+            let activeCriterion = null;
+            const savedCriterionValue = pageUrl.searchParams.get(criteriaParameter);
+            if (savedCriterionValue) {
+                try {
+                    const savedCriterion = JSON.parse(savedCriterionValue);
+                    if (isFilterCriterionValid(filterType, savedCriterion)) {
+                        activeCriterion = savedCriterion;
+                        filterCriteriaByColumn.set(columnIndex, activeCriterion);
+                    }
+                } catch {
+                }
+            }
             const savedValues = new Set(pageUrl.searchParams.getAll(filterParameter).map((value) => {
                 return isDateFilter && /^\d{4}-\d{2}-\d{2}$/.test(value)
                     ? `date:${value}`
                     : value;
             }));
+            const savedSelectionKeys = new Set();
+            const legacySavedValues = new Set();
+            savedValues.forEach((value) => {
+                if (isDateFilter) {
+                    savedSelectionKeys.add(value);
+                    return;
+                }
+
+                try {
+                    const parsedValue = JSON.parse(value);
+                    if (
+                        Array.isArray(parsedValue) &&
+                        parsedValue.length === 2 &&
+                        parsedValue.every((part) => typeof part === "string")
+                    ) {
+                        savedSelectionKeys.add(
+                            getFilterSelectionKey(parsedValue[0], parsedValue[1]),
+                        );
+                        return;
+                    }
+                } catch {
+                }
+
+                legacySavedValues.add(value);
+            });
 
             const valuesByGroup = new Map();
             rows.forEach((row) => {
@@ -839,8 +1155,9 @@
 
                 return collator.compare(left, right);
             });
+
             const checkboxes = [];
-            const checkboxesByValue = new Map();
+            const checkboxesBySelectionKey = new Map();
             valuesByGroup.forEach((groupValues, groupLabel) => {
                 const groupOptions = document.createElement("div");
                 groupOptions.className = "table-column-filter-group";
@@ -852,6 +1169,9 @@
                 }
 
                 sortFilterValues(groupValues).forEach((value) => {
+                    const selectionKey = isDateFilter
+                        ? value
+                        : getFilterSelectionKey(groupLabel, value);
                     const option = document.createElement("label");
                     option.className = "table-column-filter-option";
 
@@ -866,22 +1186,21 @@
 
                     option.append(checkbox, optionLabel);
                     groupOptions.append(option);
-                    const entry = { checkbox, option, value };
+                    const entry = { checkbox, option, selectionKey, value };
                     checkboxes.push(entry);
-                    filterValues.add(value);
-                    if (!checkboxesByValue.has(value)) {
-                        checkboxesByValue.set(value, []);
+                    if (!checkboxesBySelectionKey.has(selectionKey)) {
+                        checkboxesBySelectionKey.set(selectionKey, []);
                     }
-                    checkboxesByValue.get(value).push(entry);
+                    checkboxesBySelectionKey.get(selectionKey).push(entry);
 
                     checkbox.addEventListener("change", () => {
-                        checkboxesByValue.get(value).forEach(({ checkbox: matchingCheckbox }) => {
+                        checkboxesBySelectionKey.get(selectionKey).forEach(({ checkbox: matchingCheckbox }) => {
                             matchingCheckbox.checked = checkbox.checked;
                         });
                         if (checkbox.checked) {
-                            selectedValues.add(value);
+                            selectedValues.add(selectionKey);
                         } else {
-                            selectedValues.delete(value);
+                            selectedValues.delete(selectionKey);
                         }
 
                         updateSummary();
@@ -895,27 +1214,92 @@
 
             const updateSummary = () => {
                 const count = selectedValues.size;
-                filterCount.textContent = count === 0 ? "" : String(count);
-                filterCount.hidden = count === 0;
+                const activeFilterCount = count + (activeCriterion ? 1 : 0);
                 filterToggle.setAttribute(
                     "aria-label",
-                    count === 0
+                    activeFilterCount === 0
                         ? `Column settings for ${label}`
-                        : `Column settings for ${label}, ${count} selected`
+                        : `Column settings for ${label}, ${activeFilterCount} filters active`
                 );
-                    selectAllButton.disabled = isDateFilter
-                        ? checkboxes.filter(({ option }) => !option.hidden)
-                            .every(({ value }) => selectedValues.has(value))
-                        : count === filterValues.size;
-                    selectNoneButton.disabled = count === 0;
+                filterCount.textContent = activeFilterCount === 0
+                    ? ""
+                    : String(activeFilterCount);
+                filterCount.hidden = activeFilterCount === 0;
+                selectAllButton.disabled = checkboxes
+                    .filter(({ option }) => !option.hidden)
+                    .every(({ selectionKey }) => selectedValues.has(selectionKey));
+                clearFilterButton.disabled = activeFilterCount === 0;
             };
 
-            checkboxes.forEach(({ checkbox, value }) => {
-                if (savedValues.has(value)) {
+            if (activeCriterion) {
+                criteriaDetails.open = true;
+                criteriaOperator.value = activeCriterion.operator;
+                criteriaValue.value = activeCriterion.value;
+                criteriaSecondValue.value = activeCriterion.secondValue ?? "";
+            }
+
+            const updateCriteriaControls = () => {
+                criteriaSecondValue.hidden = criteriaOperator.value !== "between";
+                const criterion = {
+                    operator: criteriaOperator.value,
+                    value: criteriaValue.value
+                };
+                if (!criteriaSecondValue.hidden) {
+                    criterion.secondValue = criteriaSecondValue.value;
+                }
+                applyCriteriaButton.disabled = !isFilterCriterionValid(filterType, criterion);
+                clearCriteriaButton.disabled = !activeCriterion;
+            };
+
+            criteriaOperator.addEventListener("change", updateCriteriaControls);
+            criteriaValue.addEventListener("input", updateCriteriaControls);
+            criteriaSecondValue.addEventListener("input", updateCriteriaControls);
+            applyCriteriaButton.addEventListener("click", () => {
+                const criterion = {
+                    operator: criteriaOperator.value,
+                    value: criteriaValue.value
+                };
+                if (criteriaOperator.value === "between") {
+                    criterion.secondValue = criteriaSecondValue.value;
+                }
+                if (!isFilterCriterionValid(filterType, criterion)) {
+                    return;
+                }
+
+                activeCriterion = criterion;
+                filterCriteriaByColumn.set(columnIndex, activeCriterion);
+                updateCriteriaControls();
+                updateSummary();
+                updateRows();
+                updateQueryValues(criteriaParameter, [JSON.stringify(activeCriterion)]);
+            });
+
+            const clearActiveCriteria = () => {
+                activeCriterion = null;
+                filterCriteriaByColumn.delete(columnIndex);
+                criteriaValue.value = "";
+                criteriaSecondValue.value = "";
+                criteriaOperator.value = filterCriterionOptions[filterType][0][0];
+                updateCriteriaControls();
+                updateQueryValues(criteriaParameter, []);
+            };
+
+            clearCriteriaButton.addEventListener("click", () => {
+                clearActiveCriteria();
+                updateSummary();
+                updateRows();
+            });
+
+            checkboxes.forEach(({ checkbox, selectionKey, value }) => {
+                if (
+                    savedSelectionKeys.has(selectionKey) ||
+                    (!isDateFilter && legacySavedValues.has(value))
+                ) {
                     checkbox.checked = true;
-                    selectedValues.add(value);
+                    selectedValues.add(selectionKey);
                 }
             });
+            updateCriteriaControls();
             updateSummary();
 
             search.addEventListener("input", () => {
@@ -932,12 +1316,12 @@
             });
 
             selectAllButton.addEventListener("click", () => {
-                const valuesToSelect = isDateFilter
-                    ? checkboxes.filter(({ option }) => !option.hidden).map(({ value }) => value)
-                    : Array.from(filterValues);
-                valuesToSelect.forEach((value) => {
-                    selectedValues.add(value);
-                    checkboxesByValue.get(value).forEach(({ checkbox }) => {
+                const valuesToSelect = checkboxes
+                    .filter(({ option }) => !option.hidden)
+                    .map(({ selectionKey }) => selectionKey);
+                valuesToSelect.forEach((selectionKey) => {
+                    selectedValues.add(selectionKey);
+                    checkboxesBySelectionKey.get(selectionKey).forEach(({ checkbox }) => {
                         checkbox.checked = true;
                     });
                 });
@@ -947,17 +1331,18 @@
                 updateQueryValues(filterParameter, Array.from(selectedValues));
             });
 
-            selectNoneButton.addEventListener("click", () => {
-                checkboxes.forEach(({ checkbox, value }) => {
+            clearFilterButton.addEventListener("click", () => {
+                checkboxes.forEach(({ checkbox, selectionKey }) => {
                     checkbox.checked = false;
-                    selectedValues.delete(value);
+                    selectedValues.delete(selectionKey);
                 });
 
+                clearActiveCriteria();
                 updateSummary();
                 updateRows();
                 updateQueryValues(filterParameter, Array.from(selectedValues));
             });
-            clearActionsByColumn.set(columnIndex, selectNoneButton);
+            clearActionsByColumn.set(columnIndex, clearFilterButton);
 
             const positionFilterMenu = () => {
                 if (filterMenu.hidden) {
@@ -999,7 +1384,7 @@
             window.addEventListener("resize", positionFilterMenu);
             window.addEventListener("scroll", positionFilterMenu, true);
 
-            filterMenu.append(sortAction, filterActions, options);
+            filterMenu.append(sortAction, criteriaDetails, filterActions, options);
             columnFilter.append(filterMenu);
             headerControls.append(columnLabel, columnFilter, resizeHandle);
             header.append(headerControls);
