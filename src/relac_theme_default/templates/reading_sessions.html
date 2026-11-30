@@ -7,6 +7,30 @@
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Reading sessions", none)]) }}
-        {{ reading_session_table(reading_sessions, "Reading sessions") }}
+        <section class="card reading-sessions-chart-card" aria-labelledby="reading-sessions-chart-title">
+            <header class="table-card-header">
+                <h2 class="table-card-title" id="reading-sessions-chart-title">Works read over time</h2>
+                <div class="reading-sessions-chart-controls" role="group" aria-label="Chart options">
+                    <label class="reading-sessions-chart-period" for="reading-sessions-chart-period">
+                        <span>Group by</span>
+                        <select id="reading-sessions-chart-period">
+                            <option value="day">Day</option>
+                            <option value="week" selected>Week</option>
+                            <option value="month">Month</option>
+                            <option value="year">Year</option>
+                        </select>
+                    </label>
+                    <label class="reading-sessions-chart-cumulative" for="reading-sessions-chart-cumulative">
+                        <input id="reading-sessions-chart-cumulative" type="checkbox" checked>
+                        <span>Cumulative total</span>
+                    </label>
+                </div>
+            </header>
+            <div class="reading-sessions-chart-wrap">
+                <canvas id="reading-sessions-chart" role="img" aria-label="Cumulative number of works read through each week"></canvas>
+                <p class="reading-sessions-chart-empty" id="reading-sessions-chart-empty" hidden>No completed works match the current filters.</p>
+            </div>
+        </section>
+        {{ reading_session_table(reading_sessions, "Reading sessions", "reading-sessions-table") }}
     </div>
 {% endblock %}

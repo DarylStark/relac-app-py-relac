@@ -1,14 +1,14 @@
 {% from "_entity_link.html" import entity_link %}
 {% from "_rating_value.html" import rating_value %}
 
-{% macro reading_session_table(reading_sessions, title="Reading sessions") %}
+{% macro reading_session_table(reading_sessions, title="Reading sessions", table_id=none) %}
 <div class="card table-card">
     <header class="table-card-header">
         <h3 class="table-card-title">{{ title }}</h3>
         <div class="table-card-actions"></div>
     </header>
     <div class="table-scroll">
-        <table class="resources" data-sortable>
+        <table class="resources" data-sortable{% if table_id %} id="{{ table_id }}"{% endif %}>
             <thead>
                 <tr>
                     <th scope="col" data-sort-type="date" data-filter-type="date" data-sort-empty="first">Start date</th>
@@ -46,7 +46,7 @@
                                 <time datetime="{{ reading_session.startdate.isoformat() }}" data-local-date>{{ reading_session.startdate }}</time>
                             {% endif %}
                         </td>
-                        <td data-sort-value="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}" data-filter-values='{{ ([reading_session.enddate.isoformat()] if reading_session.enddate else (["Ongoing"] if reading_session.state.value == "reading" else [""])) | tojson }}'>
+                        <td data-sort-value="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}" data-filter-values='{{ ([reading_session.enddate.isoformat()] if reading_session.enddate else (["Ongoing"] if reading_session.state.value == "reading" else [""])) | tojson }}' data-chart-work="{{ work.id if work else '' }}" data-chart-state="{{ reading_session.state.value }}" data-chart-end-date="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}">
                             {% if reading_session.enddate %}
                                 <time datetime="{{ reading_session.enddate.isoformat() }}" data-local-date>{{ reading_session.enddate }}</time>
                             {% elif reading_session.state.value == "reading" %}

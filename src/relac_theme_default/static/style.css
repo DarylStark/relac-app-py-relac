@@ -616,6 +616,84 @@ h3
     font-weight: 470;
 }
 
+.reading-sessions-chart-wrap
+{
+    position: relative;
+    height: min(42vh, 360px);
+    min-height: 220px;
+}
+
+.reading-sessions-chart-card .table-card-header
+{
+    flex-wrap: wrap;
+}
+
+.reading-sessions-chart-controls
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.reading-sessions-chart-period,
+.reading-sessions-chart-cumulative
+{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.reading-sessions-chart-period
+{
+    color: var(--muted);
+}
+
+.reading-sessions-chart-period select
+{
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--page);
+    font: inherit;
+}
+
+.reading-sessions-chart-cumulative
+{
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.reading-sessions-chart-cumulative input
+{
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--selection);
+}
+
+.reading-sessions-chart-empty
+{
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.reading-sessions-chart-empty[hidden]
+{
+    display: none;
+}
+
 .table-card-actions
 {
     position: relative;
@@ -1076,7 +1154,8 @@ div.statistics
     margin-top: 28px;
 }
 
-div.card
+div.card,
+section.card
 {
     padding: 18px;
     border: 1px solid var(--line);

@@ -823,6 +823,14 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         r'<a href="reading-challenges\.html"\s*>Reading challenges</a>',
         sessions_page,
     )
+    assert '<select id="reading-sessions-chart-period">' in sessions_page
+    for period in ('day', 'week', 'month', 'year'):
+        assert f'<option value="{period}"' in sessions_page
+    assert '<option value="week" selected>Week</option>' in sessions_page
+    assert (
+        '<input id="reading-sessions-chart-cumulative" type="checkbox" checked>'
+        in sessions_page
+    )
     assert (
         '<th scope="col" data-sort-type="date" data-filter-type="date" '
         'data-sort-empty="first">Start date</th>'

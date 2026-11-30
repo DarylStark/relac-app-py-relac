@@ -814,6 +814,7 @@
                 ? `No ${itemName} to display.`
                 : `No ${itemName} match the current filters.`;
             emptyStateRow.hidden = visibleCount > 0;
+            table.dispatchEvent(new CustomEvent("relac:rows-updated"));
         };
 
         headers.forEach((header, columnIndex) => {
