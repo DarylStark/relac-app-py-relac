@@ -14,10 +14,11 @@
 
     canvases.forEach((canvas) => {
         const table = document.getElementById(canvas.dataset.distributionTable);
+        const chartPanel = canvas.closest("details");
         const typeSelect = document.getElementById(`${canvas.id}-type`);
         const dimensionSelect = document.getElementById(`${canvas.id}-dimension`);
         const emptyState = document.getElementById(`${canvas.id}-empty`);
-        if (!table || !typeSelect || !dimensionSelect || !emptyState) {
+        if (!table || !chartPanel || !typeSelect || !dimensionSelect || !emptyState) {
             return;
         }
 
@@ -68,13 +69,16 @@
                 "aria-label",
                 `Number of ${entityLabel} by ${dimensionLabel}, shown as a ${chartType} chart`
             );
-            canvas.hidden = false;
-            emptyState.hidden = true;
-
             if (chart && renderedType !== chartType) {
                 chart.destroy();
                 chart = undefined;
             }
+            if (!chartPanel.open && !chart) {
+                return;
+            }
+            canvas.hidden = false;
+            emptyState.hidden = true;
+
             if (chart) {
                 chart.data.labels = labels;
                 chart.data.datasets[0].data = values;
@@ -128,6 +132,12 @@
         };
 
         table.addEventListener("relac:rows-updated", updateChart);
+        chartPanel.addEventListener("toggle", () => {
+            if (chartPanel.open) {
+                updateChart();
+                requestAnimationFrame(() => chart?.resize());
+            }
+        });
         typeSelect.addEventListener("change", updateChart);
         dimensionSelect.addEventListener("change", updateChart);
         updateChart();

@@ -628,6 +628,46 @@ h3
     flex-wrap: wrap;
 }
 
+.reading-sessions-chart-summary,
+.entity-distribution-chart-summary
+{
+    margin-bottom: 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.reading-sessions-chart-summary::-webkit-details-marker,
+.entity-distribution-chart-summary::-webkit-details-marker
+{
+    display: none;
+}
+
+.reading-sessions-chart-summary::after,
+.entity-distribution-chart-summary::after
+{
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin-left: auto;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    content: "";
+    transform: rotate(45deg);
+    transition: transform 150ms ease;
+}
+
+.reading-sessions-chart-card[open] > .reading-sessions-chart-summary,
+.entity-distribution-chart-card[open] > .entity-distribution-chart-summary
+{
+    margin-bottom: 12px;
+}
+
+.reading-sessions-chart-card[open] > .reading-sessions-chart-summary::after,
+.entity-distribution-chart-card[open] > .entity-distribution-chart-summary::after
+{
+    transform: rotate(225deg);
+}
+
 .reading-sessions-chart-controls
 {
     display: flex;
@@ -711,6 +751,13 @@ h3
     flex-wrap: wrap;
 }
 
+.reading-sessions-chart-content,
+.entity-distribution-chart-content
+{
+    display: grid;
+    gap: 12px;
+}
+
 .entity-distribution-chart-controls
 {
     display: flex;
@@ -760,6 +807,12 @@ h3
 }
 
 .entity-distribution-chart-empty[hidden]
+{
+    display: none;
+}
+
+.reading-sessions-chart-card:not([open]) .reading-sessions-chart-content,
+.entity-distribution-chart-card:not([open]) .entity-distribution-chart-content
 {
     display: none;
 }
@@ -1225,7 +1278,9 @@ div.statistics
 }
 
 div.card,
-section.card
+section.card,
+details.reading-sessions-chart-card,
+details.entity-distribution-chart-card
 {
     padding: 18px;
     border: 1px solid var(--line);
@@ -1545,7 +1600,9 @@ nav.breadcrumbs [aria-current="page"]
         margin-top: 10px;
     }
 
-    div.card
+    div.card,
+    details.reading-sessions-chart-card,
+    details.entity-distribution-chart-card
     {
         /* min-height: 104px; */
         padding: 14px;

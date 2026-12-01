@@ -1,7 +1,9 @@
 {% macro entity_distribution_chart(table_id, chart_id, entity_label, dimensions) %}
-<section class="card entity-distribution-chart-card" aria-labelledby="{{ chart_id }}-title">
-    <header class="table-card-header">
+<details class="card entity-distribution-chart-card" aria-labelledby="{{ chart_id }}-title">
+    <summary class="table-card-header entity-distribution-chart-summary">
         <h2 class="table-card-title" id="{{ chart_id }}-title">{{ entity_label }} distribution</h2>
+    </summary>
+    <div class="entity-distribution-chart-content">
         <div class="entity-distribution-chart-controls" role="group" aria-label="Chart options">
             <label class="entity-distribution-chart-control" for="{{ chart_id }}-type">
                 <span>Chart type</span>
@@ -19,10 +21,10 @@
                 </select>
             </label>
         </div>
-    </header>
-    <div class="entity-distribution-chart-wrap">
-        <canvas id="{{ chart_id }}" data-distribution-table="{{ table_id }}" data-distribution-entity="{{ entity_label | lower }}" role="img" aria-label="Distribution of {{ entity_label | lower }}"></canvas>
-        <p class="entity-distribution-chart-empty" id="{{ chart_id }}-empty" hidden>No visible {{ entity_label | lower }} match the current filters.</p>
+        <div class="entity-distribution-chart-wrap">
+            <canvas id="{{ chart_id }}" data-distribution-table="{{ table_id }}" data-distribution-entity="{{ entity_label | lower }}" role="img" aria-label="Distribution of {{ entity_label | lower }}"></canvas>
+            <p class="entity-distribution-chart-empty" id="{{ chart_id }}-empty" hidden>No visible {{ entity_label | lower }} match the current filters.</p>
+        </div>
     </div>
-</section>
+</details>
 {% endmacro %}

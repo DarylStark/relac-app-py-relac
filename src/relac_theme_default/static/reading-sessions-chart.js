@@ -1,5 +1,6 @@
 (() => {
     const table = document.querySelector("#reading-sessions-table");
+    const chartPanel = document.querySelector(".reading-sessions-chart-card");
     const canvas = document.querySelector("#reading-sessions-chart");
     const emptyState = document.querySelector("#reading-sessions-chart-empty");
     const periodSelect = document.querySelector("#reading-sessions-chart-period");
@@ -9,7 +10,7 @@
     const breakdownSelect = document.querySelector("#reading-sessions-chart-breakdown");
     const cumulativeToggle = document.querySelector("#reading-sessions-chart-cumulative");
     if (
-        !table || !canvas || !emptyState || !periodSelect || !periodControl
+        !table || !chartPanel || !canvas || !emptyState || !periodSelect || !periodControl
         || !chartTypeSelect || !breakdownControl || !breakdownSelect || !cumulativeToggle
         || typeof Chart === "undefined"
     ) {
@@ -158,6 +159,13 @@
             "aria-label",
             chartAriaLabel
         );
+        if (chart && renderedChartType !== chartType) {
+            chart.destroy();
+            chart = undefined;
+        }
+        if (!chartPanel.open && !chart) {
+            return;
+        }
         const backgroundColor = isPie
             ? labels.map((_, index) => pieColors[index % pieColors.length])
             : lineColor;
@@ -169,10 +177,6 @@
 
         canvas.hidden = false;
         emptyState.hidden = true;
-        if (chart && renderedChartType !== chartType) {
-            chart.destroy();
-            chart = undefined;
-        }
         if (chart) {
             chart.data.labels = labels;
             chart.data.datasets[0].data = values;
@@ -235,6 +239,12 @@
     };
 
     table.addEventListener("relac:rows-updated", updateChart);
+    chartPanel.addEventListener("toggle", () => {
+        if (chartPanel.open) {
+            updateChart();
+            requestAnimationFrame(() => chart?.resize());
+        }
+    });
     periodSelect.addEventListener("change", updateChart);
     chartTypeSelect.addEventListener("change", updateChart);
     breakdownSelect.addEventListener("change", updateChart);

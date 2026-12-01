@@ -878,6 +878,12 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     }
     for page_name, (table_id, chart_id, dimensions) in chart_pages.items():
         page = (output / page_name).read_text(encoding='utf-8')
+        chart_panel = re.search(
+            r'<details class="card entity-distribution-chart-card"[^>]*>',
+            page,
+        )
+        assert chart_panel is not None
+        assert ' open' not in chart_panel.group()
         assert f'id="{chart_id}"' in page
         assert f'data-distribution-table="{table_id}"' in page
         assert 'static/entity-distribution-chart.js' in page
@@ -910,6 +916,12 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     sessions_page = (output / 'reading-sessions.html').read_text(
         encoding='utf-8'
     )
+    sessions_chart_panel = re.search(
+        r'<details class="card reading-sessions-chart-card"[^>]*>',
+        sessions_page,
+    )
+    assert sessions_chart_panel is not None
+    assert ' open' not in sessions_chart_panel.group()
     sessions_header = re.search(
         r'<thead>(.*?)</thead>', sessions_page, re.DOTALL
     )
