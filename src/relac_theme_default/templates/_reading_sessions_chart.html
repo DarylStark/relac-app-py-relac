@@ -46,6 +46,13 @@
                 <input id="{{ chart_id }}-cumulative" type="checkbox" checked>
                 <span>Cumulative total</span>
             </label>
+            <div class="reading-sessions-chart-navigation" id="{{ chart_id }}-navigation" role="group" aria-label="Timeline navigation">
+                <button class="reading-sessions-chart-navigation-button" type="button" data-chart-navigation="pan-earlier" title="Pan earlier" aria-label="Pan earlier">&larr;</button>
+                <button class="reading-sessions-chart-navigation-button" type="button" data-chart-navigation="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+                <button class="reading-sessions-chart-navigation-button" type="button" data-chart-navigation="zoom-out" title="Zoom out" aria-label="Zoom out">-</button>
+                <button class="reading-sessions-chart-navigation-button reading-sessions-chart-reset" type="button" data-chart-navigation="reset" title="Reset zoom" aria-label="Reset timeline zoom">Reset</button>
+                <button class="reading-sessions-chart-navigation-button" type="button" data-chart-navigation="pan-later" title="Pan later" aria-label="Pan later">&rarr;</button>
+            </div>
         </div>
         <div class="reading-sessions-chart-wrap">
             <canvas id="{{ chart_id }}" data-reading-sessions-table="{{ table_id }}" role="img" aria-label="Cumulative number of works read through each month"></canvas>

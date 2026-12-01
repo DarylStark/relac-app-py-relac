@@ -472,6 +472,7 @@
         const filterTypesByColumn = new Map();
         const sortActionsByColumn = new Map();
         let chartFilter = null;
+        let readingPeriodFilter = null;
         const tableKey = table.id || "table";
         const itemName = table.id
             ? table.id.replace(/-table$/, "").replace(/-/g, " ")
@@ -759,7 +760,7 @@
             rows.forEach((row) => {
                 const toggle = row.querySelector("[data-row-detail-toggle]");
                 const isExpanded = toggle?.getAttribute("aria-expanded") === "true";
-                const isHidden = !matchesChartFilter(row)
+                const isHiddenByTableFilters = !matchesChartFilter(row)
                     || Array.from(selectedValuesByColumn).some(([columnIndex, selectedValues]) => {
                     const criterion = filterCriteriaByColumn.get(columnIndex);
                     if (selectedValues.size === 0 && !criterion) {
@@ -802,6 +803,13 @@
                         ),
                     );
                 });
+                const isHiddenByReadingPeriod = !matchesReadingPeriodFilter(row);
+                if (row.querySelector("[data-chart-state]")) {
+                    row.dataset.chartVisibleWithoutPeriod = String(
+                        !isHiddenByTableFilters
+                    );
+                }
+                const isHidden = isHiddenByTableFilters || isHiddenByReadingPeriod;
                 row.hidden = isHidden;
                 rowDetails.get(row).forEach((detailRow) => {
                     detailRow.hidden = isHidden || !isExpanded;
@@ -843,6 +851,18 @@
             return valuesForRow.has(chartFilter.value);
         };
 
+        const matchesReadingPeriodFilter = (row) => {
+            if (!readingPeriodFilter) {
+                return true;
+            }
+            const chartData = row.querySelector("[data-chart-state]");
+            const endDate = chartData?.dataset.chartEndDate;
+            return chartData?.dataset.chartState === "finished"
+                && /^\d{4}-\d{2}-\d{2}$/.test(endDate || "")
+                && endDate >= readingPeriodFilter.startDate
+                && endDate < readingPeriodFilter.endDate;
+        };
+
         table.addEventListener("relac:chart-filter", (event) => {
             const requestedFilter = event.detail;
             if (!requestedFilter || requestedFilter.clear) {
@@ -856,6 +876,21 @@
                 );
                 chartFilter = sameFilter ? null : requestedFilter;
             }
+            updateRows();
+        });
+
+        table.addEventListener("relac:reading-period-filter", (event) => {
+            const requestedFilter = event.detail;
+            const nextFilter = requestedFilter?.startDate && requestedFilter?.endDate
+                ? requestedFilter
+                : null;
+            if (
+                readingPeriodFilter?.startDate === nextFilter?.startDate
+                && readingPeriodFilter?.endDate === nextFilter?.endDate
+            ) {
+                return;
+            }
+            readingPeriodFilter = nextFilter;
             updateRows();
         });
 
@@ -1592,6 +1627,8 @@
             table.dispatchEvent(new CustomEvent("relac:chart-filter", {
                 detail: { clear: true }
             }));
+            table.dispatchEvent(new CustomEvent("relac:reading-period-filter"));
+            table.dispatchEvent(new CustomEvent("relac:table-reset"));
             hiddenColumnKeys.clear();
             columnOrder = Array.from(headers.keys());
             try {

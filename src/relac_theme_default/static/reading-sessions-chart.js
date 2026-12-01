@@ -61,6 +61,22 @@
             `${canvas.id}-period-control`
         );
         const chartTypeSelect = document.getElementById(`${canvas.id}-type`);
+        const navigationControls = document.getElementById(`${canvas.id}-navigation`);
+        const panEarlierButton = chartPanel?.querySelector(
+            '[data-chart-navigation="pan-earlier"]'
+        );
+        const zoomInButton = chartPanel?.querySelector(
+            '[data-chart-navigation="zoom-in"]'
+        );
+        const zoomOutButton = chartPanel?.querySelector(
+            '[data-chart-navigation="zoom-out"]'
+        );
+        const resetZoomButton = chartPanel?.querySelector(
+            '[data-chart-navigation="reset"]'
+        );
+        const panLaterButton = chartPanel?.querySelector(
+            '[data-chart-navigation="pan-later"]'
+        );
         const breakdownControl = document.getElementById(
             `${canvas.id}-breakdown-control`
         );
@@ -72,7 +88,9 @@
         );
         if (
             !table || !chartPanel || !emptyState || !periodSelect || !periodControl
-            || !chartTypeSelect || !breakdownControl || !breakdownSelect
+            || !chartTypeSelect || !navigationControls || !panEarlierButton
+            || !zoomInButton || !zoomOutButton || !resetZoomButton
+            || !panLaterButton || !breakdownControl || !breakdownSelect
             || !cumulativeToggle
         ) {
             return;
@@ -81,23 +99,112 @@
         const context = canvas.getContext("2d");
         let chart;
         let renderedChartType;
+        let timelinePeriodStarts = [];
+        let timelinePeriod = periodSelect.value;
+        let timelineNavigationEnabled = false;
+
+        const publishTimelinePeriodFilter = () => {
+            let filter = null;
+            const scale = chart?.scales.x;
+            if (
+                timelineNavigationEnabled
+                && scale
+                && timelinePeriodStarts.length > 0
+                && (scale.min > 0 || scale.max < timelinePeriodStarts.length - 1)
+            ) {
+                const lastIndex = timelinePeriodStarts.length - 1;
+                let firstVisibleIndex = Math.max(0, Math.min(
+                    lastIndex,
+                    Math.ceil(scale.min)
+                ));
+                let lastVisibleIndex = Math.max(0, Math.min(
+                    lastIndex,
+                    Math.floor(scale.max)
+                ));
+                if (firstVisibleIndex > lastVisibleIndex) {
+                    firstVisibleIndex = Math.max(0, Math.min(
+                        lastIndex,
+                        Math.round((scale.min + scale.max) / 2)
+                    ));
+                    lastVisibleIndex = firstVisibleIndex;
+                }
+                const startDate = new Date(
+                    `${timelinePeriodStarts[firstVisibleIndex]}T00:00:00Z`
+                );
+                const endDate = incrementPeriod(
+                    new Date(`${timelinePeriodStarts[lastVisibleIndex]}T00:00:00Z`),
+                    timelinePeriod
+                );
+                filter = {
+                    startDate: startDate.toISOString().slice(0, 10),
+                    endDate: endDate.toISOString().slice(0, 10)
+                };
+            }
+            table.dispatchEvent(new CustomEvent("relac:reading-period-filter", {
+                detail: filter
+            }));
+        };
+
+        const resetTimelineView = () => {
+            if (!chart) {
+                return;
+            }
+            chart.resetZoom?.();
+            const xScaleOptions = chart.options.scales?.x;
+            if (xScaleOptions) {
+                xScaleOptions.min = 0;
+                xScaleOptions.max = Math.max(0, chart.data.labels.length - 1);
+            }
+            chart.update("none");
+            publishTimelinePeriodFilter();
+        };
+
+        const panTimeline = (direction) => {
+            const scale = chart?.scales.x;
+            if (!scale) {
+                return;
+            }
+            const visibleSpan = scale.max - scale.min;
+            const step = Math.max(1, Math.round(visibleSpan * 0.25));
+            const maximumStart = Math.max(
+                0,
+                chart.data.labels.length - 1 - visibleSpan
+            );
+            const nextMin = Math.max(
+                0,
+                Math.min(maximumStart, scale.min + direction * step)
+            );
+            if (nextMin === scale.min) {
+                return;
+            }
+            chart.options.scales.x.min = nextMin;
+            chart.options.scales.x.max = nextMin + visibleSpan;
+            chart.update("none");
+            publishTimelinePeriodFilter();
+        };
 
     const updateChart = () => {
         const period = periodSelect.value;
+        timelinePeriod = period;
+        timelinePeriodStarts = [];
         const chartType = chartTypeSelect.value;
         const isPie = chartType === "pie";
         const breakdownKey = breakdownSelect.value;
         const isBreakdownChart = chartType !== "line" && breakdownKey !== "period";
+        const isTimelineChart = !isPie && !isBreakdownChart;
+        timelineNavigationEnabled = isTimelineChart;
         const breakdownLabel = breakdownSelect.selectedOptions[0].textContent.toLowerCase();
         const isCumulative = cumulativeToggle.checked && !isPie && !isBreakdownChart;
         breakdownControl.hidden = chartType === "line";
+        navigationControls.hidden = !isTimelineChart;
         periodControl.hidden = isBreakdownChart;
         cumulativeToggle.disabled = isPie || isBreakdownChart;
         const worksByPeriod = new Map();
         const worksByBreakdown = new Map();
         table.querySelectorAll("tbody tr").forEach((row) => {
             const chartData = row.querySelector("[data-chart-state]");
-            if (row.hidden || !chartData || chartData.dataset.chartState !== "finished") {
+            const isVisibleWithoutPeriod = row.dataset.chartVisibleWithoutPeriod !== "false";
+            if (!isVisibleWithoutPeriod || !chartData || chartData.dataset.chartState !== "finished") {
                 return;
             }
 
@@ -131,8 +238,14 @@
         });
 
         if (isBreakdownChart ? worksByBreakdown.size === 0 : worksByPeriod.size === 0) {
+            timelineNavigationEnabled = false;
             chart?.destroy();
             chart = undefined;
+            publishTimelinePeriodFilter();
+            navigationControls.hidden = true;
+            canvas.parentElement.classList.remove(
+                "reading-sessions-chart-wrap--navigable"
+            );
             canvas.hidden = true;
             emptyState.hidden = false;
             return;
@@ -157,6 +270,7 @@
                 cursor <= lastPeriod;
                 cursor = incrementPeriod(cursor, period)) {
                 const periodKey = cursor.toISOString().slice(0, 10);
+                timelinePeriodStarts.push(periodKey);
                 const periodCount = worksByPeriod.get(periodKey)?.size ?? 0;
                 labels.push(formatter.format(cursor));
                 totalWorksRead += periodCount;
@@ -195,14 +309,28 @@
 
         canvas.hidden = false;
         emptyState.hidden = true;
+        canvas.parentElement.classList.toggle(
+            "reading-sessions-chart-wrap--navigable",
+            isTimelineChart
+        );
         if (chart) {
+            const labelsChanged = chart.data.labels.length !== labels.length
+                || chart.data.labels.some((label, index) => label !== labels[index]);
             chart.data.labels = labels;
             chart.data.datasets[0].data = values;
             chart.data.datasets[0].label = dataLabel;
             chart.data.datasets[0].backgroundColor = backgroundColor;
             chart.data.datasets[0].borderColor = isPie ? pageColor : lineColor;
             chart.options.plugins.tooltip.callbacks.label = tooltipLabel;
+            chart.options.plugins.zoom.zoom.wheel.enabled = isTimelineChart;
+            chart.options.plugins.zoom.zoom.pinch.enabled = isTimelineChart;
+            chart.options.plugins.zoom.pan.enabled = isTimelineChart;
+            chart.options.plugins.zoom.limits.x.max = labels.length - 1;
+            if (labelsChanged) {
+                resetTimelineView();
+            }
             chart.update();
+            publishTimelinePeriodFilter();
             return;
         }
 
@@ -229,6 +357,22 @@
                     mode: "index"
                 },
                 plugins: {
+                    zoom: {
+                        limits: {
+                            x: { min: 0, max: labels.length - 1 }
+                        },
+                        pan: {
+                            enabled: isTimelineChart,
+                            mode: "x",
+                            onPanComplete: publishTimelinePeriodFilter
+                        },
+                        zoom: {
+                            wheel: { enabled: isTimelineChart },
+                            pinch: { enabled: isTimelineChart },
+                            mode: "x",
+                            onZoomComplete: publishTimelinePeriodFilter
+                        }
+                    },
                     legend: {
                         display: isPie,
                         position: "bottom",
@@ -254,9 +398,11 @@
             }
         });
         renderedChartType = chartType;
+        publishTimelinePeriodFilter();
     };
 
     table.addEventListener("relac:rows-updated", updateChart);
+    table.addEventListener("relac:table-reset", resetTimelineView);
     chartPanel.addEventListener("toggle", () => {
         if (chartPanel.open) {
             updateChart();
@@ -267,6 +413,19 @@
     chartTypeSelect.addEventListener("change", updateChart);
     breakdownSelect.addEventListener("change", updateChart);
     cumulativeToggle.addEventListener("change", updateChart);
+    panEarlierButton.addEventListener("click", () => panTimeline(-1));
+    zoomInButton.addEventListener("click", () => {
+        chart?.zoom(1.2);
+        publishTimelinePeriodFilter();
+    });
+    zoomOutButton.addEventListener("click", () => {
+        chart?.zoom(0.8);
+        publishTimelinePeriodFilter();
+    });
+    resetZoomButton.addEventListener("click", () => {
+        resetTimelineView();
+    });
+    panLaterButton.addEventListener("click", () => panTimeline(1));
     updateChart();
     });
 })();
