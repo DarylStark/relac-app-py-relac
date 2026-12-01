@@ -838,6 +838,15 @@
                 return chartFilter.row === row;
             }
 
+            if (chartFilter.startDate && chartFilter.endDate) {
+                const chartData = row.querySelector("[data-chart-state]");
+                const endDate = chartData?.dataset.chartEndDate;
+                return chartData?.dataset.chartState === "finished"
+                    && /^\d{4}-\d{2}-\d{2}$/.test(endDate || "")
+                    && endDate >= chartFilter.startDate
+                    && endDate < chartFilter.endDate;
+            }
+
             const chartValues = JSON.parse(row.dataset.chartValues || "{}");
             const values = chartValues[chartFilter.dimension];
             const valuesForRow = new Set(
@@ -871,6 +880,9 @@
                 const sameFilter = chartFilter && (
                     chartFilter.row || requestedFilter.row
                         ? chartFilter.row === requestedFilter.row
+                        : chartFilter.startDate || requestedFilter.startDate
+                            ? chartFilter.startDate === requestedFilter.startDate
+                                && chartFilter.endDate === requestedFilter.endDate
                         : chartFilter.dimension === requestedFilter.dimension
                             && chartFilter.value === requestedFilter.value
                 );

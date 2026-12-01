@@ -68,7 +68,7 @@
                         "work-rating": [work_rating],
                         "book-rating": [book_rating]
                     } %}
-                    <tr data-href="{{ reading_session.id }}.html">
+                    <tr data-href="{{ reading_session.id }}.html" data-chart-values='{{ chart_breakdowns | tojson }}'>
                         <td data-sort-value="{{ reading_session.startdate.isoformat() if reading_session.startdate else '' }}" data-filter-values='{{ ([reading_session.startdate.isoformat()] if reading_session.startdate else [""]) | tojson }}'>
                             {% if reading_session.startdate %}
                                 <time datetime="{{ reading_session.startdate.isoformat() }}" data-local-date>{{ reading_session.startdate }}</time>
