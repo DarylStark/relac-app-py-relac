@@ -3,10 +3,15 @@
 
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_character_index_table.html" import character_index_table %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
 <div class="content">
   {{ breadcrumbs([("Works", "works.html"), ("Characters", none)]) }}
-  {{ character_index_table(characters) }}
+  {{ entity_distribution_chart("characters-table", "characters-chart", "Characters", [
+    ("country", "Country"),
+    ("works", "Works"),
+  ], {"works": "Works per character"}) }}
+  {{ character_index_table(characters, chartable=true) }}
 </div>
 {% endblock %}

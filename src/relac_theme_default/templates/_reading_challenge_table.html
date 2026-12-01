@@ -5,7 +5,7 @@
         <div class="table-card-actions"></div>
     </header>
     <div class="table-scroll">
-        <table class="resources" data-sortable>
+        <table id="reading-challenges-table" class="resources" data-sortable>
             <thead>
                 <tr>
                     <th scope="col">Challenge</th>
@@ -18,7 +18,12 @@
                 {% for challenge in reading_challenges %}
                     {% set session_count = challenge.get_count(reading_sessions) %}
                     {% set result = challenge.get_result(reading_sessions) %}
-                    <tr data-href="{{ challenge.id }}.html">
+                    {% set chart_values = {
+                        "sessions": [session_count | string],
+                        "state": [challenge.state.value | replace('_', '-') | enum_label],
+                        "status": [result.name | replace('_', '-') | enum_label]
+                    } %}
+                    <tr data-href="{{ challenge.id }}.html" data-chart-values='{{ chart_values | tojson }}'>
                         <td>{{ challenge.name }}</td>
                         <td class="right fit-content" data-sort-value="{{ session_count }}" data-filter-values='{{ [session_count] | tojson }}'>
                             <pre>{{ session_count }}</pre> / <pre>{{ challenge.goal }}</pre>

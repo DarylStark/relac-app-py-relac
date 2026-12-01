@@ -25,7 +25,34 @@
             </thead>
             <tbody>
                 {% for label in labels %}
-                    <tr data-href="{{ label.id }}.html">
+                    {% set resource_types = [] %}
+                    {% for resource_type, resources in [
+                        ("Contributors", label.contributor_objs),
+                        ("Works", label.work_objs),
+                        ("Work editions", label.work_edition_objs),
+                        ("Series", label.series_objs),
+                        ("Reading lists", label.reading_list_objs),
+                        ("Reading sessions", label.reading_session_objs),
+                        ("Books", label.book_objs),
+                        ("Owners", label.owner_objs),
+                        ("Collections", label.book_collection_objs)
+                    ] %}
+                        {% if resources %}{% set _ = resource_types.append(resource_type) %}{% endif %}
+                    {% endfor %}
+                    {% set chart_values = {
+                        "resource-types": resource_types or ["Unspecified"],
+                        "contributors": [label.contributor_objs | length | string],
+                        "works": [label.work_objs | length | string],
+                        "work-editions": [label.work_edition_objs | length | string],
+                        "series": [label.series_objs | length | string],
+                        "reading-lists": [label.reading_list_objs | length | string],
+                        "reading-sessions": [label.reading_session_objs | length | string],
+                        "books": [label.book_objs | length | string],
+                        "owners": [label.owner_objs | length | string],
+                        "collections": [label.book_collection_objs | length | string],
+                        "resources": [label.resource_count | string]
+                    } %}
+                    <tr data-href="{{ label.id }}.html" data-chart-values='{{ chart_values | tojson }}'>
                         <td>{{ entity_link(label, label.name) }}</td>
                         {% for resources in [label.contributor_objs, label.work_objs, label.work_edition_objs, label.series_objs, label.reading_list_objs, label.reading_session_objs, label.book_objs, label.owner_objs, label.book_collection_objs] %}
                             <td class="right fit-content" data-sort-value="{{ resources | length }}">

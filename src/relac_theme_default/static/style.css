@@ -795,6 +795,19 @@ h3
     min-height: 220px;
 }
 
+.entity-distribution-chart-canvas-wrap
+{
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.entity-distribution-chart-wrap--comparison
+{
+    height: min(65vh, 560px);
+    overflow-y: auto;
+}
+
 .entity-distribution-chart-empty
 {
     position: absolute;

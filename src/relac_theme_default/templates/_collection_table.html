@@ -1,6 +1,6 @@
 {% from "_rating_value.html" import rating_value %}
 
-{% macro collection_table(collections, title="Collections") %}
+{% macro collection_table(collections, title="Collections", chartable=false) %}
 <div class="card table-card">
     <header class="table-card-header">
         <h3 class="table-card-title">{{ title }}</h3>
@@ -18,7 +18,7 @@
         </thead>
         <tbody>
             {% for collection in collections %}
-                {{ collection_row(collection) }}
+                {{ collection_row(collection, chartable) }}
             {% endfor %}
         </tbody>
     </table>
@@ -26,8 +26,13 @@
 </div>
 {% endmacro %}
 
-{% macro collection_row(collection) %}
-<tr data-href="{{ collection.id }}.html">
+{% macro collection_row(collection, chartable=false) %}
+{% set chart_values = {
+    "books": [collection.book_objs | length | string],
+    "owned": [(collection.owned_percentage(config.owner_obj) | round | int | string) ~ "%"],
+    "rating": [collection.rating | string if collection.rating is not none else "Unrated"]
+} %}
+<tr data-href="{{ collection.id }}.html"{% if chartable %} data-chart-values='{{ chart_values | tojson }}'{% endif %}>
     <td>{{ collection.name }}</td>
     <td  class="center fit-content">
         <pre>

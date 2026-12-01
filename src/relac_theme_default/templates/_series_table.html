@@ -1,7 +1,7 @@
 {% from "_availability_counts.html" import availability_cell %}
 {% from "_rating_value.html" import rating_value %}
 
-{% macro series_table(series_list, title="Series") %}
+{% macro series_table(series_list, title="Series", chartable=false) %}
 <div class="card table-card">
     <header class="table-card-header">
         <h3 class="table-card-title">{{ title }}</h3>
@@ -22,18 +22,38 @@
             <tbody>
                 {% for series in series_list %}
                 {% set rating = series.rating %}
-                <tr data-href="{{ series.id }}.html">
+                {% set filter_values = [] %}
+                {% if series.read_count > 0 %}{% set _ = filter_values.append("Finished") %}{% endif %}
+                {% if series.reading_count > 0 %}{% set _ = filter_values.append("Reading") %}{% endif %}
+                {% if series.paused_count > 0 %}{% set _ = filter_values.append("Paused") %}{% endif %}
+                {% if series.dnf_count > 0 %}{% set _ = filter_values.append("Did not finish") %}{% endif %}
+                {% if series.not_read_count > 0 %}{% set _ = filter_values.append("Not read") %}{% endif %}
+                {% set chart_availability = [] %}
+                {% for series_item in series.works %}
+                    {% if series_item.work_obj %}
+                        {% set availability_value = series_item.work_obj.availability.value %}
+                        {% set availability_label = "Unavailable" %}
+                        {% if availability_value == "available-direct" %}{% set availability_label = "Available" %}
+                        {% elif availability_value == "available-indirect" %}{% set availability_label = "Available (indirect)" %}
+                        {% elif availability_value == "available-to-loan" %}{% set availability_label = "Available to loan" %}
+                        {% elif availability_value == "available-to-buy" %}{% set availability_label = "Available to buy" %}
+                        {% endif %}
+                        {% if availability_label not in chart_availability %}{% set _ = chart_availability.append(availability_label) %}{% endif %}
+                    {% endif %}
+                {% endfor %}
+                {% set chart_values = {
+                    "works": [series.works | length | string],
+                    "availability": chart_availability or ["Unspecified"],
+                    "reading-state": filter_values or ["Unspecified"],
+                    "works-read": [(series.read_percentage | round | int | string) ~ "%"],
+                    "rating": [rating | string if rating is not none else "Unrated"]
+                } %}
+                <tr data-href="{{ series.id }}.html"{% if chartable %} data-chart-values='{{ chart_values | tojson }}'{% endif %}>
                     <td>{{ series.name }}</td>
                     <td class="center fit-content">
                         <pre>{{ series.works | length }}</pre>
                     </td>
                     {{ availability_cell(series.works) }}
-                    {% set filter_values = [] %}
-                    {% if series.read_count > 0 %}{% set _ = filter_values.append("Finished") %}{% endif %}
-                    {% if series.reading_count > 0 %}{% set _ = filter_values.append("Reading") %}{% endif %}
-                    {% if series.paused_count > 0 %}{% set _ = filter_values.append("Paused") %}{% endif %}
-                    {% if series.dnf_count > 0 %}{% set _ = filter_values.append("Did not finish") %}{% endif %}
-                    {% if series.not_read_count > 0 %}{% set _ = filter_values.append("Not read") %}{% endif %}
                     <td class="right fit-content" data-filter-values='{{ filter_values | tojson }}'>
                         <span class="availability-counts" role="group" aria-label="Reading state totals">
                             <span class="availability-count reading-state-finished" aria-label="Finished: {{ series.read_count }}" title="Finished">{{ series.read_count }}</span>

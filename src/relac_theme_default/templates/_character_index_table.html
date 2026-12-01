@@ -1,4 +1,4 @@
-{% macro character_index_table(characters) %}
+{% macro character_index_table(characters, chartable=false) %}
 <div class="card table-card">
   <header class="table-card-header">
     <h2 class="table-card-title">Characters</h2>
@@ -25,7 +25,11 @@
         {% set _ = works.append(work) %}
         {% endif %}
         {% endfor %}
-        <tr data-href="{{ character.id }}.html">
+        {% set chart_values = {
+          "country": [character.birthcountry | country if character.birthcountry else "Unspecified"],
+          "works": [works | length | string]
+        } %}
+        <tr data-href="{{ character.id }}.html"{% if chartable %} data-chart-values='{{ chart_values | tojson }}'{% endif %}>
           <td><a href="{{ character.id }}.html">{{ character.name | e }}</a></td>
           <td data-filter-values='{{ character.nicknames | tojson }}'>{{ character.nicknames | map("e") | join(", ") }}</td>
           <td>{{ character.birthplace | default('', true) | e }}</td>

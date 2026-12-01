@@ -1,6 +1,6 @@
 {% from "_entity_link.html" import entity_link %}
 
-{% macro owner_table(owners, title="Owners") %}
+{% macro owner_table(owners, title="Owners", chartable=false) %}
 <div class="card table-card">
     <header class="table-card-header">
         <h3 class="table-card-title">{{ title }}</h3>
@@ -18,7 +18,12 @@
         </thead>
         <tbody>
             {% for owner in owners %}
-                <tr data-href="{{ owner.id }}.html">
+                {% set chart_values = {
+                    "type": [owner.owner_type.value | enum_label],
+                    "availability": [owner.availability.value | replace('_', '-') | enum_label],
+                    "books": [owner.book_objs | length | string]
+                } %}
+                <tr data-href="{{ owner.id }}.html"{% if chartable %} data-chart-values='{{ chart_values | tojson }}'{% endif %}>
                     <td>{{ entity_link(owner, owner.name) }}</td>
                     <td>{{ owner.owner_type.value | enum_label }}</td>
                     <td>{{ owner.availability.value | replace('_', '-') | enum_label }}</td>
