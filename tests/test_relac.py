@@ -1130,9 +1130,13 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     )
     assert sessions_header is not None
     session_rows = re.findall(
-        r'<tr data-href="[^"]+">(.*?)</tr>', sessions_page, re.DOTALL
+        r'<tr data-href="[^"]+"[^>]*>(.*?)</tr>', sessions_page, re.DOTALL
     )
     assert session_rows
+    session_chart_values = re.findall(
+        r"data-chart-values='([^']+)'", sessions_page
+    )
+    assert len(session_chart_values) == len(session_rows)
     column_count = sessions_header.group(1).count('<th ')
     assert all(row.count('<td') == column_count for row in session_rows)
     assert (
@@ -1151,6 +1155,11 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert '<option value="line" selected>Line</option>' in sessions_page
     assert '<option value="bar">Bar</option>' in sessions_page
     assert '<option value="pie">Pie</option>' in sessions_page
+    assert (
+        'class="entity-distribution-chart-clear-filter" '
+        'id="reading-sessions-chart-clear-filter" type="button" hidden>'
+        'Clear chart filter' in sessions_page
+    )
     assert '<select id="reading-sessions-chart-breakdown">' in sessions_page
     for breakdown in (
         'period',
@@ -1175,6 +1184,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     )
     assert serialized_breakdowns
     breakdown_data = [json.loads(item) for item in serialized_breakdowns]
+    assert [json.loads(item) for item in session_chart_values] == breakdown_data
     assert all('medium' in item and 'format' in item for item in breakdown_data)
     assert any(
         'Literary fiction' in item['work-category'] for item in breakdown_data
@@ -1230,7 +1240,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         in (sessions_page)
     )
     stoner_session_row = re.search(
-        r'<tr data-href="reading_session\.stoner_finished_2026\.html">'
+        r'<tr data-href="reading_session\.stoner_finished_2026\.html"[^>]*>'
         r'(.*?)</tr>',
         sessions_page,
         re.DOTALL,
@@ -1299,9 +1309,15 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert 'static/entity-distribution-chart.js' not in challenge_page
     assert 'id="challenge-reading-sessions-chart"' in challenge_page
     assert (
+        'class="entity-distribution-chart-clear-filter" '
+        'id="challenge-reading-sessions-chart-clear-filter" type="button" '
+        'hidden>Clear chart filter' in challenge_page
+    )
+    assert (
         'data-reading-sessions-table="challenge-reading-sessions-table"'
         in challenge_page
     )
+    assert 'data-chart-values=' in challenge_page
     assert '<select id="challenge-reading-sessions-chart-period">' in (
         challenge_page
     )

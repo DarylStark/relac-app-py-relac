@@ -86,12 +86,15 @@
         const cumulativeToggle = document.getElementById(
             `${canvas.id}-cumulative`
         );
+        const clearFilterButton = document.getElementById(
+            `${canvas.id}-clear-filter`
+        );
         if (
             !table || !chartPanel || !emptyState || !periodSelect || !periodControl
             || !chartTypeSelect || !navigationControls || !panEarlierButton
             || !zoomInButton || !zoomOutButton || !resetZoomButton
             || !panLaterButton || !breakdownControl || !breakdownSelect
-            || !cumulativeToggle
+            || !cumulativeToggle || !clearFilterButton
         ) {
             return;
         }
@@ -306,6 +309,44 @@
             : isCumulative
                 ? `${item.formattedValue} total works read`
                 : `${item.formattedValue} works read`;
+        const handleChartClick = (_event, activeElements) => {
+            if (chartType === "line") {
+                return;
+            }
+
+            const pointIndex = activeElements[0]?.index;
+            if (pointIndex === undefined) {
+                return;
+            }
+
+            if (isBreakdownChart) {
+                const value = labels[pointIndex];
+                table.dispatchEvent(new CustomEvent("relac:chart-filter", {
+                    detail: {
+                        dimension: breakdownKey,
+                        value,
+                        label: `${breakdownLabel}: ${value}`
+                    }
+                }));
+                return;
+            }
+
+            const startDate = timelinePeriodStarts[pointIndex];
+            if (!startDate) {
+                return;
+            }
+            const endDate = incrementPeriod(
+                new Date(`${startDate}T00:00:00Z`),
+                period
+            ).toISOString().slice(0, 10);
+            table.dispatchEvent(new CustomEvent("relac:chart-filter", {
+                detail: {
+                    startDate,
+                    endDate,
+                    label: `${periodLabel}: ${labels[pointIndex]}`
+                }
+            }));
+        };
 
         canvas.hidden = false;
         emptyState.hidden = true;
@@ -321,6 +362,11 @@
             chart.data.datasets[0].label = dataLabel;
             chart.data.datasets[0].backgroundColor = backgroundColor;
             chart.data.datasets[0].borderColor = isPie ? pageColor : lineColor;
+            chart.options.onClick = handleChartClick;
+            chart.options.interaction = isPie ? { intersect: true } : {
+                intersect: false,
+                mode: "index"
+            };
             chart.options.plugins.tooltip.callbacks.label = tooltipLabel;
             chart.options.plugins.zoom.zoom.wheel.enabled = isTimelineChart;
             chart.options.plugins.zoom.zoom.pinch.enabled = isTimelineChart;
@@ -352,6 +398,7 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                onClick: handleChartClick,
                 interaction: isPie ? { intersect: true } : {
                     intersect: false,
                     mode: "index"
@@ -402,6 +449,18 @@
     };
 
     table.addEventListener("relac:rows-updated", updateChart);
+    table.addEventListener("relac:chart-filter-changed", (event) => {
+        const activeFilter = event.detail;
+        clearFilterButton.hidden = !activeFilter;
+        clearFilterButton.textContent = activeFilter
+            ? `Clear chart filter: ${activeFilter.label}`
+            : "Clear chart filter";
+    });
+    clearFilterButton.addEventListener("click", () => {
+        table.dispatchEvent(new CustomEvent("relac:chart-filter", {
+            detail: { clear: true }
+        }));
+    });
     table.addEventListener("relac:table-reset", resetTimelineView);
     chartPanel.addEventListener("toggle", () => {
         if (chartPanel.open) {
