@@ -1,0 +1,28 @@
+{% macro entity_distribution_chart(table_id, chart_id, entity_label, dimensions) %}
+<section class="card entity-distribution-chart-card" aria-labelledby="{{ chart_id }}-title">
+    <header class="table-card-header">
+        <h2 class="table-card-title" id="{{ chart_id }}-title">{{ entity_label }} distribution</h2>
+        <div class="entity-distribution-chart-controls" role="group" aria-label="Chart options">
+            <label class="entity-distribution-chart-control" for="{{ chart_id }}-type">
+                <span>Chart type</span>
+                <select id="{{ chart_id }}-type">
+                    <option value="bar" selected>Bar</option>
+                    <option value="pie">Pie</option>
+                </select>
+            </label>
+            <label class="entity-distribution-chart-control" for="{{ chart_id }}-dimension">
+                <span>Break down by</span>
+                <select id="{{ chart_id }}-dimension">
+                    {% for value, label in dimensions %}
+                    <option value="{{ value }}"{% if loop.first %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+    </header>
+    <div class="entity-distribution-chart-wrap">
+        <canvas id="{{ chart_id }}" data-distribution-table="{{ table_id }}" data-distribution-entity="{{ entity_label | lower }}" role="img" aria-label="Distribution of {{ entity_label | lower }}"></canvas>
+        <p class="entity-distribution-chart-empty" id="{{ chart_id }}-empty" hidden>No visible {{ entity_label | lower }} match the current filters.</p>
+    </div>
+</section>
+{% endmacro %}

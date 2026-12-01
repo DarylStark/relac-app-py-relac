@@ -3,10 +3,20 @@
 
 {% from "_contributor_table.html" import contributor_table %}
 {% from "_breadcrumbs.html" import breadcrumbs %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Contributors", none)]) }}
+        {{ entity_distribution_chart("contributors-table", "contributors-chart", "Contributors", [
+            ("state", "State"),
+            ("countries", "Countries"),
+            ("age", "Age"),
+            ("works", "Works"),
+            ("reading-state", "Reading state"),
+            ("works-read", "Works read"),
+            ("rating", "Rating"),
+        ]) }}
         {{ contributor_table(contributors, "Contributors") }}
     </div>
 {% endblock %}

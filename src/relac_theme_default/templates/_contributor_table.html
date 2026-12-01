@@ -34,7 +34,22 @@
 {% endmacro %}
 
 {% macro contributor_row(contributor) %}
-<tr data-href="{{ contributor.id }}.html">
+{% set filter_values = [] %}
+{% if contributor.read_count > 0 %}{% set _ = filter_values.append("Finished") %}{% endif %}
+{% if contributor.reading_count > 0 %}{% set _ = filter_values.append("Reading") %}{% endif %}
+{% if contributor.paused_count > 0 %}{% set _ = filter_values.append("Paused") %}{% endif %}
+{% if contributor.dnf_count > 0 %}{% set _ = filter_values.append("Did not finish") %}{% endif %}
+{% if contributor.not_read_count > 0 %}{% set _ = filter_values.append("Not read") %}{% endif %}
+{% set chart_values = {
+    "state": [contributor.state.value | enum_label],
+    "countries": contributor.countries | map("country") | list or ["Unspecified"],
+    "age": [contributor.birthdate | age(contributor.deceased_date) | string if contributor.birthdate else "Unspecified"],
+    "works": [contributor.work_objs | length | string],
+    "reading-state": filter_values or ["Unspecified"],
+    "works-read": [(contributor.read_percentage | round | int | string) ~ "%"],
+    "rating": [contributor.rating | string if contributor.rating is not none else "Unrated"]
+} %}
+<tr data-href="{{ contributor.id }}.html" data-chart-values='{{ chart_values | tojson }}'>
     <td>{{ entity_link(contributor, contributor.name) }}</td>
     <td>{{ contributor.state.value | enum_label }}</td>
     <td class="center fit-content" data-sort-value="{{ contributor.birthdate.isoformat() if contributor.birthdate else '' }}" data-filter-values='{{ ([contributor.birthdate.isoformat()] if contributor.birthdate else [""]) | tojson }}'>
@@ -58,12 +73,6 @@
     <td class="center fit-content">
         <pre>{{ contributor.work_objs | length }}</pre>
     </td>
-    {% set filter_values = [] %}
-    {% if contributor.read_count > 0 %}{% set _ = filter_values.append("Finished") %}{% endif %}
-    {% if contributor.reading_count > 0 %}{% set _ = filter_values.append("Reading") %}{% endif %}
-    {% if contributor.paused_count > 0 %}{% set _ = filter_values.append("Paused") %}{% endif %}
-    {% if contributor.dnf_count > 0 %}{% set _ = filter_values.append("Did not finish") %}{% endif %}
-    {% if contributor.not_read_count > 0 %}{% set _ = filter_values.append("Not read") %}{% endif %}
     <td class="right fit-content" data-filter-values='{{ filter_values | tojson }}'>
         <span class="availability-counts" role="group" aria-label="Reading state totals">
             <span class="availability-count reading-state-finished" aria-label="Finished: {{ contributor.read_count }}" title="Finished">{{ contributor.read_count }}</span>

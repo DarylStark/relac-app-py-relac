@@ -35,7 +35,18 @@
 {% endmacro %}
 
 {% macro work_edition_row(work_edition) %}
-<tr data-href="{{ work_edition.id }}.html">
+{% set chart_values = {
+    "work": [work_edition.work_obj.title if work_edition.work_obj else "Unspecified"],
+    "authors": work_edition.authors | map(attribute="name") | list or ["Unspecified"],
+    "illustrators": work_edition.illustrator_objs | map(attribute="name") | list or ["Unspecified"],
+    "translators": work_edition.translator_objs | map(attribute="name") | list or ["Unspecified"],
+    "type": [work_edition.edition_type.value | enum_label],
+    "language": [work_edition.language | language],
+    "rating": [work_edition.rating | string if work_edition.rating is not none else "Unrated"],
+    "reading-state": [work_edition.reading_state.value | enum_label],
+    "availability": [work_edition.availability.value | enum_label]
+} %}
+<tr data-href="{{ work_edition.id }}.html" data-chart-values='{{ chart_values | tojson }}'>
     <td>{{ entity_link(work_edition, work_edition.title) }}</td>
     <td data-filter-values='{{ ([work_edition.work_obj.title] if work_edition.work_obj else ["Unspecified"]) | tojson }}'>
         {% if work_edition.work_obj %}

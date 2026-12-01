@@ -706,6 +706,64 @@ h3
     display: none;
 }
 
+.entity-distribution-chart-card .table-card-header
+{
+    flex-wrap: wrap;
+}
+
+.entity-distribution-chart-controls
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.entity-distribution-chart-control
+{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.entity-distribution-chart-control select
+{
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--page);
+    font: inherit;
+}
+
+.entity-distribution-chart-wrap
+{
+    position: relative;
+    height: min(42vh, 360px);
+    min-height: 220px;
+}
+
+.entity-distribution-chart-empty
+{
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.entity-distribution-chart-empty[hidden]
+{
+    display: none;
+}
+
 .table-card-actions
 {
     position: relative;

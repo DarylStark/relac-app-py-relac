@@ -46,7 +46,17 @@
 {% set edition_type = work_edition.edition_type.value | enum_label if work_edition else '' %}
 {% set edition_filter_values = ([edition_language] if edition_language else []) + ([edition_type] if edition_type else []) %}
 {% set edition_filter_groups = {"Language": ([edition_language] if edition_language else []), "Edition type": ([edition_type] if edition_type else [])} %}
-<tr data-href="{{ work.id }}.html">
+{% set chart_values = {
+    "authors": work.author_objs | map(attribute="name") | list or ["Unspecified"],
+    "structure": [work_structure.replace('-', ' ').capitalize() if work_structure else "Unspecified"],
+    "category": [work_type.replace('-', ' ').capitalize() if work_type else "Unspecified"],
+    "primary-genre": [work.genre.primary.value.replace('_', '-') | enum_label if work.genre else "Unspecified"],
+    "series": work.series_objs | map(attribute="name") | list or ["Unspecified"],
+    "rating": [work.rating | string if work.rating is not none else "Unrated"],
+    "reading-state": [work.reading_state.value | enum_label],
+    "availability": [work.availability.value | enum_label]
+} %}
+<tr data-href="{{ work.id }}.html" data-chart-values='{{ chart_values | tojson }}'>
     {% if order is not none %}
     <td class="center fit-content">
         <pre>{{ order }}</pre>
