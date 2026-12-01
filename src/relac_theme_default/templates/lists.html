@@ -3,10 +3,18 @@
 
 {% from "_list_table.html" import list_table %}
 {% from "_breadcrumbs.html" import breadcrumbs %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Works", "works.html"), ("Reading lists", none)]) }}
-        {{ list_table(lists, "Lists") }}
+        {{ entity_distribution_chart("lists-table", "lists-chart", "Reading lists", [
+            ("works", "Works"),
+            ("availability", "Availability"),
+            ("reading-state", "Reading state"),
+            ("works-read", "Works read"),
+            ("rating", "Rating"),
+        ], {"works": "Works per list"}) }}
+        {{ list_table(lists, "Lists", chartable=true) }}
     </div>
 {% endblock %}

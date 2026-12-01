@@ -52,6 +52,10 @@
         "/^node --check src/relac_theme_default/static/reading-sessions-chart\\.js && node --check src/relac_theme_default/static/sortable-tables\\.js$/": {
             "approve": true,
             "matchCommandLine": true
+        },
+        "/^node --check src/relac_theme_default/static/reading-sessions-chart\\.js$/": {
+            "approve": true,
+            "matchCommandLine": true
         }
     }
 }

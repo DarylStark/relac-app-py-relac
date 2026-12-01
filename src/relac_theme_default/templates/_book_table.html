@@ -57,7 +57,29 @@
         {% if translator not in book_translators %}{% set _ = book_translators.append(translator) %}{% endif %}
     {% endfor %}
 {% endfor %}
-<tr data-href="{{ book.id }}.html">
+{% set chart_reading_states = [] %}
+{% if book.read_count > 0 %}{% set _ = chart_reading_states.append("Finished") %}{% endif %}
+{% if book.reading_count > 0 %}{% set _ = chart_reading_states.append("Reading") %}{% endif %}
+{% if book.paused_count > 0 %}{% set _ = chart_reading_states.append("Paused") %}{% endif %}
+{% if book.dnf_count > 0 %}{% set _ = chart_reading_states.append("Did not finish") %}{% endif %}
+{% if book.not_read_count > 0 %}{% set _ = chart_reading_states.append("Not read") %}{% endif %}
+{% set chart_values = {
+    "contributors": book.contributor_objs | map(attribute="name") | list or ["Unspecified"],
+    "illustrators": book_illustrators | map(attribute="name") | list or ["Unspecified"],
+    "translators": book_translators | map(attribute="name") | list or ["Unspecified"],
+    "publisher": [book_publisher or "Unspecified"],
+    "imprint": [book_imprint or "Unspecified"],
+    "medium": [book.medium.value | enum_label],
+    "format": [book_format | enum_label],
+    "language": language_values or ["Unspecified"],
+    "works": [book.work_edition_objs | length | string],
+    "availability": [book.availability.value | enum_label],
+    "owned": ["Owned" if book.is_owned_by_owner(config.owner_obj) else "Not owned"],
+    "reading-state": chart_reading_states or ["Unspecified"],
+    "works-read": [(book.read_percentage | round | int | string) ~ "%"],
+    "rating": [book.rating | string if book.rating is not none else "Unrated"]
+} %}
+<tr data-href="{{ book.id }}.html" data-chart-values='{{ chart_values | tojson }}' data-chart-qualifier="{{ book.medium.value | enum_label }}, {{ book_format | enum_label }}{% if language_values %}, {{ language_values | join(', ') }}{% endif %}">
     <td>{{ book.title }}</td>
     <td data-filter-values='{{ book.contributor_objs | map(attribute="name") | list | tojson }}'>
         {% for contributor in book.contributor_objs %}
@@ -109,12 +131,7 @@
             <span class="availability-badge availability-not-owned">No</span>
         {% endif %}
     </td>
-    {% set filter_values = [] %}
-    {% if book.read_count > 0 %}{% set _ = filter_values.append("Finished") %}{% endif %}
-    {% if book.reading_count > 0 %}{% set _ = filter_values.append("Reading") %}{% endif %}
-    {% if book.paused_count > 0 %}{% set _ = filter_values.append("Paused") %}{% endif %}
-    {% if book.dnf_count > 0 %}{% set _ = filter_values.append("Did not finish") %}{% endif %}
-    {% if book.not_read_count > 0 %}{% set _ = filter_values.append("Not read") %}{% endif %}
+    {% set filter_values = chart_reading_states %}
     <td class="right fit-content" data-filter-values='{{ filter_values | tojson }}'>
         <span class="availability-counts" role="group" aria-label="Reading state totals">
             <span class="availability-count reading-state-finished" aria-label="Finished: {{ book.read_count }}" title="Finished">{{ book.read_count }}</span>

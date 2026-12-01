@@ -3,10 +3,16 @@
 
 {% from "_owner_table.html" import owner_table %}
 {% from "_breadcrumbs.html" import breadcrumbs %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
 <div class="content">
   {{ breadcrumbs([("Books", "books.html"), ("Owners", none)]) }}
-  {{ owner_table(owners, "Owners") }}
+  {{ entity_distribution_chart("owners-table", "owners-chart", "Owners", [
+    ("type", "Type"),
+    ("availability", "Availability"),
+    ("books", "Books"),
+  ], {"books": "Books per owner"}) }}
+  {{ owner_table(owners, "Owners", chartable=true) }}
 </div>
 {% endblock %}

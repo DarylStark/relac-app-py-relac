@@ -3,10 +3,22 @@
 
 {% from "_work_edition_table.html" import work_edition_table %}
 {% from "_breadcrumbs.html" import breadcrumbs %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Works", "works.html"), ("Work Editions", none)]) }}
+        {{ entity_distribution_chart("work-editions-table", "work-editions-chart", "Work editions", [
+            ("work", "Work"),
+            ("authors", "Authors"),
+            ("illustrators", "Illustrators"),
+            ("translators", "Translators"),
+            ("type", "Type"),
+            ("language", "Language"),
+            ("rating", "Rating"),
+            ("reading-state", "Reading state"),
+            ("availability", "Availability"),
+        ]) }}
         {{ work_edition_table(work_editions, title="Work Editions") }}
     </div>
 {% endblock %}

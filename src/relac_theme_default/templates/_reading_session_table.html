@@ -17,6 +17,7 @@
                     <th scope="col" class="fit-content">Primary genre</th>
                     <th scope="col">Series</th>
                     <th scope="col">Book</th>
+                    <th scope="col">Medium and format</th>
                     <th scope="col" class="fit-content">Work structure</th>
                     <th scope="col" class="fit-content">Work category</th>
                     <th scope="col" class="fit-content">Language / edition type</th>
@@ -40,13 +41,40 @@
                     {% set work_structure = work.work_structure.value.replace('-', ' ').capitalize() if work and work.work_structure else 'Unspecified' %}
                     {% set work_category = work.work_type.value.replace('-', ' ').capitalize() if work and work.work_type else 'Unspecified' %}
                     {% set primary_genre = work.genre.primary.value.replace('_', '-') | enum_label if work and work.genre else '' %}
+                    {% set series_names = work.series_objs | map(attribute="name") | list if work else [] %}
+                    {% set author_names = work_edition.authors | map(attribute="name") | list if work_edition else [] %}
+                    {% set reading_days = reading_session.duration.days | string if reading_session.duration is not none else "Unknown" %}
+                    {% set work_rating = reading_session.work_rating.rating | string if reading_session.work_rating else "Unrated" %}
+                    {% set book_rating = reading_session.book_rating.rating | string if reading_session.book_rating else "Unrated" %}
+                    {% set book_medium = reading_session.book_obj.medium.value if reading_session.book_obj else "unspecified" %}
+                    {% set book_format = reading_session.book_obj.format.value if reading_session.book_obj else "unspecified" %}
+                    {% set book_medium_label = book_medium | enum_label %}
+                    {% set book_format_label = book_format | enum_label %}
+                    {% set medium_values = [book_medium_label, book_format_label] %}
+                    {% set medium_filter_groups = {"Medium": [book_medium_label], "Format": [book_format_label]} %}
+                    {% set chart_breakdowns = {
+                        "work-edition": [work_edition.title if work_edition else "Unspecified"],
+                        "primary-genre": [primary_genre or "Unspecified"],
+                        "series": series_names or ["Unspecified"],
+                        "book": [reading_session.book_obj.title if reading_session.book_obj else "Unspecified"],
+                        "medium": [book_medium_label],
+                        "format": [book_format_label],
+                        "work-structure": [work_structure],
+                        "work-category": [work_category],
+                        "language": [edition_language or "Unspecified"],
+                        "edition-type": [edition_type or "Unspecified"],
+                        "authors": author_names or ["Unspecified"],
+                        "reading-days": [reading_days],
+                        "work-rating": [work_rating],
+                        "book-rating": [book_rating]
+                    } %}
                     <tr data-href="{{ reading_session.id }}.html">
                         <td data-sort-value="{{ reading_session.startdate.isoformat() if reading_session.startdate else '' }}" data-filter-values='{{ ([reading_session.startdate.isoformat()] if reading_session.startdate else [""]) | tojson }}'>
                             {% if reading_session.startdate %}
                                 <time datetime="{{ reading_session.startdate.isoformat() }}" data-local-date>{{ reading_session.startdate }}</time>
                             {% endif %}
                         </td>
-                        <td data-sort-value="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}" data-filter-values='{{ ([reading_session.enddate.isoformat()] if reading_session.enddate else (["Ongoing"] if reading_session.state.value == "reading" else [""])) | tojson }}' data-chart-work="{{ work.id if work else '' }}" data-chart-state="{{ reading_session.state.value }}" data-chart-end-date="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}">
+                        <td data-sort-value="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}" data-filter-values='{{ ([reading_session.enddate.isoformat()] if reading_session.enddate else (["Ongoing"] if reading_session.state.value == "reading" else [""])) | tojson }}' data-chart-work="{{ work.id if work else '' }}" data-chart-state="{{ reading_session.state.value }}" data-chart-end-date="{{ reading_session.enddate.isoformat() if reading_session.enddate else '' }}" data-chart-breakdowns='{{ chart_breakdowns | tojson }}'>
                             {% if reading_session.enddate %}
                                 <time datetime="{{ reading_session.enddate.isoformat() }}" data-local-date>{{ reading_session.enddate }}</time>
                             {% elif reading_session.state.value == "reading" %}
@@ -74,6 +102,10 @@
                             {% else %}
                                 Unspecified
                             {% endif %}
+                        </td>
+                        <td data-sort-value="{{ book_medium }}" data-filter-values='{{ medium_values | tojson }}' data-filter-groups='{{ medium_filter_groups | tojson }}'>
+                            {{ book_medium_label }}
+                            <span class="table-secondary-text">{{ book_format_label }}</span>
                         </td>
                         <td class="fit-content" data-filter-values='{{ [work_structure] | tojson }}'>{{ work_structure }}</td>
                         <td class="fit-content" data-filter-values='{{ [work_category] | tojson }}'>{{ work_category }}</td>

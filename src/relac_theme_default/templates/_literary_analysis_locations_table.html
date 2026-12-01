@@ -1,4 +1,4 @@
-{% macro literary_analysis_locations_table(locations) %}
+{% macro literary_analysis_locations_table(locations, chartable=false) %}
 <div class="card table-card">
   <header class="table-card-header">
     <h2 class="table-card-title">Locations</h2>
@@ -16,7 +16,11 @@
       </thead>
       <tbody>
         {% for location in locations %}
-        <tr data-href="{{ location.id }}.html">
+        {% set chart_values = {
+          "country": [location.country | country if location.country else "Unspecified"],
+          "works": [location.work_objs | length | string]
+        } %}
+        <tr data-href="{{ location.id }}.html"{% if chartable %} data-chart-values='{{ chart_values | tojson }}'{% endif %}>
           <td><a href="{{ location.id }}.html">{{ location.name | e }}</a></td>
           <td>{% if location.country %}{{ location.country | country }}{% endif %}</td>
           <td>{{ location.description | e if location.description else '' }}</td>

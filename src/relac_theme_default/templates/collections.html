@@ -3,10 +3,16 @@
 
 {% from "_collection_table.html" import collection_table %}
 {% from "_breadcrumbs.html" import breadcrumbs %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Books", "books.html"), ("Collections", none)]) }}
-        {{ collection_table(collections, "Collections") }}
+        {{ entity_distribution_chart("collections-table", "collections-chart", "Collections", [
+            ("books", "Books"),
+            ("owned", "Owned"),
+            ("rating", "Rating"),
+        ], {"books": "Books per collection"}) }}
+        {{ collection_table(collections, "Collections", chartable=true) }}
     </div>
 {% endblock %}

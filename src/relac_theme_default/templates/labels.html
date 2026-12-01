@@ -3,10 +3,35 @@
 
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_label_table.html" import label_table %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
 <div class="content">
     {{ breadcrumbs([("Labels", none)]) }}
+    {{ entity_distribution_chart("labels-table", "labels-chart", "Labels", [
+        ("resource-types", "Resource types"),
+        ("contributors", "Contributors"),
+        ("works", "Works"),
+        ("work-editions", "Work editions"),
+        ("series", "Series"),
+        ("reading-lists", "Reading lists"),
+        ("reading-sessions", "Reading sessions"),
+        ("books", "Books"),
+        ("owners", "Owners"),
+        ("collections", "Collections"),
+        ("resources", "Resources"),
+    ], {
+        "contributors": "Contributors per label",
+        "works": "Works per label",
+        "work-editions": "Work editions per label",
+        "series": "Series per label",
+        "reading-lists": "Reading lists per label",
+        "reading-sessions": "Reading sessions per label",
+        "books": "Books per label",
+        "owners": "Owners per label",
+        "collections": "Collections per label",
+        "resources": "Resources per label",
+    }) }}
     {{ label_table(labels) }}
 </div>
 {% endblock %}

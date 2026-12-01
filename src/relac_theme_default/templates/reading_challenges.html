@@ -3,10 +3,16 @@
 
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_reading_challenge_table.html" import reading_challenge_table %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Reading sessions", "reading-sessions.html"), ("Reading challenges", none)]) }}
+        {{ entity_distribution_chart("reading-challenges-table", "reading-challenges-chart", "Reading challenges", [
+            ("sessions", "Sessions"),
+            ("state", "State"),
+            ("status", "Status"),
+        ], {"sessions": "Sessions per challenge"}) }}
         {{ reading_challenge_table(reading_challenges, reading_sessions) }}
     </div>
 {% endblock %}

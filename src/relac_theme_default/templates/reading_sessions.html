@@ -7,17 +7,47 @@
 {% block content %}
     <div class="content">
         {{ breadcrumbs([("Reading sessions", none)]) }}
-        <section class="card reading-sessions-chart-card" aria-labelledby="reading-sessions-chart-title">
-            <header class="table-card-header">
+        <details class="card reading-sessions-chart-card" aria-labelledby="reading-sessions-chart-title">
+            <summary class="table-card-header reading-sessions-chart-summary">
                 <h2 class="table-card-title" id="reading-sessions-chart-title">Works read over time</h2>
+            </summary>
+            <div class="reading-sessions-chart-content">
                 <div class="reading-sessions-chart-controls" role="group" aria-label="Chart options">
-                    <label class="reading-sessions-chart-period" for="reading-sessions-chart-period">
+                    <label class="reading-sessions-chart-period" id="reading-sessions-chart-period-control" for="reading-sessions-chart-period">
                         <span>Group by</span>
                         <select id="reading-sessions-chart-period">
                             <option value="day">Day</option>
-                            <option value="week" selected>Week</option>
-                            <option value="month">Month</option>
+                            <option value="week">Week</option>
+                            <option value="month" selected>Month</option>
                             <option value="year">Year</option>
+                        </select>
+                    </label>
+                    <label class="reading-sessions-chart-type" for="reading-sessions-chart-type">
+                        <span>Chart type</span>
+                        <select id="reading-sessions-chart-type">
+                            <option value="line" selected>Line</option>
+                            <option value="bar">Bar</option>
+                            <option value="pie">Pie</option>
+                        </select>
+                    </label>
+                    <label class="reading-sessions-chart-breakdown" id="reading-sessions-chart-breakdown-control" for="reading-sessions-chart-breakdown" hidden>
+                        <span>Break down by</span>
+                        <select id="reading-sessions-chart-breakdown">
+                            <option value="period" selected>Reading period</option>
+                            <option value="work-edition">Work edition</option>
+                            <option value="primary-genre">Primary genre</option>
+                            <option value="series">Series</option>
+                            <option value="book">Book</option>
+                            <option value="medium">Medium</option>
+                            <option value="format">Format</option>
+                            <option value="work-structure">Work structure</option>
+                            <option value="work-category">Work category</option>
+                            <option value="language">Language</option>
+                            <option value="edition-type">Edition type</option>
+                            <option value="authors">Authors</option>
+                            <option value="reading-days">Reading days</option>
+                            <option value="work-rating">Work rating</option>
+                            <option value="book-rating">Book rating</option>
                         </select>
                     </label>
                     <label class="reading-sessions-chart-cumulative" for="reading-sessions-chart-cumulative">
@@ -25,12 +55,12 @@
                         <span>Cumulative total</span>
                     </label>
                 </div>
-            </header>
-            <div class="reading-sessions-chart-wrap">
-                <canvas id="reading-sessions-chart" role="img" aria-label="Cumulative number of works read through each week"></canvas>
-                <p class="reading-sessions-chart-empty" id="reading-sessions-chart-empty" hidden>No completed works match the current filters.</p>
+                <div class="reading-sessions-chart-wrap">
+                    <canvas id="reading-sessions-chart" role="img" aria-label="Cumulative number of works read through each month"></canvas>
+                    <p class="reading-sessions-chart-empty" id="reading-sessions-chart-empty" hidden>No completed works match the current filters.</p>
+                </div>
             </div>
-        </section>
+        </details>
         {{ reading_session_table(reading_sessions, "Reading sessions", "reading-sessions-table") }}
     </div>
 {% endblock %}

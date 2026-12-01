@@ -691,7 +691,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         '<th scope="col" class="right fit-content">Availability</th>'
     ) < reading_list_page.index('<th scope="col">Note</th>')
     assert re.search(
-        r'<tr data-href="work\.john_williams__stoner\.html">'
+        r'<tr data-href="work\.john_williams__stoner\.html"[^>]*>'
         r'.*?<td>Try the original edition first\.</td>\s*</tr>',
         reading_list_page,
         re.DOTALL,
@@ -707,14 +707,14 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert (
         len(
             re.findall(
-                r'<tr data-href="work\.john_williams__stoner\.html">',
+                r'<tr data-href="work\.john_williams__stoner\.html"[^>]*>',
                 reading_list_page,
             )
         )
         == 1
     )
     assert re.search(
-        r'<tr data-href="work\.stephen_king__mr_harrigans_phone\.html">'
+        r'<tr data-href="work\.stephen_king__mr_harrigans_phone\.html"[^>]*>'
         r'.*?<pre>5</pre>',
         reading_list_page,
         re.DOTALL,
@@ -725,7 +725,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     ) in reading_list_page
     lists_page = (output / 'lists.html').read_text(encoding='utf-8')
     assert re.search(
-        r'<tr data-href="reading_list\.my_reading_list\.html">'
+        r'<tr data-href="reading_list\.my_reading_list\.html"[^>]*>'
         r'.*?<pre>\s*6\s*</pre>',
         lists_page,
         re.DOTALL,
@@ -735,7 +735,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         '"Work Edition": ["Stoner"]}\''
     ) in reading_list_page
     butchers_crossing_row = re.search(
-        r'<tr data-href="work\.john_williams__butchers_crossing\.html">'
+        r'<tr data-href="work\.john_williams__butchers_crossing\.html"[^>]*>'
         r'(.*?)</tr>',
         reading_list_page,
         re.DOTALL,
@@ -812,9 +812,218 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert 'Finish 3 sessions in 2026' in challenges_page
     assert 'Closed challenge: finish 3 sessions in 2026' in challenges_page
 
+    chart_pages = {
+        'contributors.html': (
+            'contributors-table',
+            'contributors-chart',
+            (
+                'state',
+                'countries',
+                'age',
+                'works',
+                'reading-state',
+                'works-read',
+                'rating',
+            ),
+        ),
+        'works.html': (
+            'works-table',
+            'works-chart',
+            (
+                'authors',
+                'structure',
+                'category',
+                'primary-genre',
+                'series',
+                'rating',
+                'reading-state',
+                'availability',
+            ),
+        ),
+        'work-editions.html': (
+            'work-editions-table',
+            'work-editions-chart',
+            (
+                'work',
+                'authors',
+                'illustrators',
+                'translators',
+                'type',
+                'language',
+                'rating',
+                'reading-state',
+                'availability',
+            ),
+        ),
+        'books.html': (
+            'books-table',
+            'books-chart',
+            (
+                'contributors',
+                'illustrators',
+                'translators',
+                'publisher',
+                'imprint',
+                'medium',
+                'format',
+                'language',
+                'works',
+                'availability',
+                'owned',
+                'reading-state',
+                'works-read',
+                'rating',
+            ),
+        ),
+        'lists.html': (
+            'lists-table',
+            'lists-chart',
+            ('works', 'availability', 'reading-state', 'works-read', 'rating'),
+        ),
+        'series.html': (
+            'series-table',
+            'series-chart',
+            ('works', 'availability', 'reading-state', 'works-read', 'rating'),
+        ),
+        'characters.html': (
+            'characters-table',
+            'characters-chart',
+            ('country', 'works'),
+        ),
+        'locations.html': (
+            'literary-analysis-locations-table',
+            'locations-chart',
+            ('country', 'works'),
+        ),
+        'collections.html': (
+            'collections-table',
+            'collections-chart',
+            ('books', 'owned', 'rating'),
+        ),
+        'owners.html': (
+            'owners-table',
+            'owners-chart',
+            ('type', 'availability', 'books'),
+        ),
+        'labels.html': (
+            'labels-table',
+            'labels-chart',
+            (
+                'resource-types',
+                'contributors',
+                'works',
+                'work-editions',
+                'series',
+                'reading-lists',
+                'reading-sessions',
+                'books',
+                'owners',
+                'collections',
+                'resources',
+            ),
+        ),
+        'reading-challenges.html': (
+            'reading-challenges-table',
+            'reading-challenges-chart',
+            ('sessions', 'state', 'status'),
+        ),
+    }
+    chart_comparisons = {
+        'contributors.html': {'works': 'Works per contributor'},
+        'books.html': {'works': 'Work editions per book'},
+        'lists.html': {'works': 'Works per list'},
+        'series.html': {'works': 'Works per series'},
+        'characters.html': {'works': 'Works per character'},
+        'locations.html': {'works': 'Works per location'},
+        'collections.html': {'books': 'Books per collection'},
+        'owners.html': {'books': 'Books per owner'},
+        'labels.html': {
+            'contributors': 'Contributors per label',
+            'works': 'Works per label',
+            'work-editions': 'Work editions per label',
+            'series': 'Series per label',
+            'reading-lists': 'Reading lists per label',
+            'reading-sessions': 'Reading sessions per label',
+            'books': 'Books per label',
+            'owners': 'Owners per label',
+            'collections': 'Collections per label',
+            'resources': 'Resources per label',
+        },
+        'reading-challenges.html': {'sessions': 'Sessions per challenge'},
+    }
+    for page_name, (table_id, chart_id, dimensions) in chart_pages.items():
+        page = (output / page_name).read_text(encoding='utf-8')
+        chart_panel = re.search(
+            r'<details class="card entity-distribution-chart-card"[^>]*>',
+            page,
+        )
+        assert chart_panel is not None
+        assert ' open' not in chart_panel.group()
+        assert f'id="{chart_id}"' in page
+        assert f'data-distribution-table="{table_id}"' in page
+        assert 'static/entity-distribution-chart.js' in page
+        canvas_match = re.search(rf'<canvas id="{chart_id}"[^>]*>', page)
+        assert canvas_match is not None
+        comparison_match = re.search(
+            r"data-chart-comparison-dimensions='([^']*)'",
+            canvas_match.group(),
+        )
+        assert comparison_match is not None
+        comparisons = chart_comparisons.get(page_name, {})
+        assert json.loads(comparison_match.group(1)) == comparisons
+        for dimension, label in comparisons.items():
+            assert re.search(
+                rf'<option value="{dimension}"(?: [^>]*)?>'
+                rf'{re.escape(label)}</option>',
+                page,
+            )
+        for chart_type in ('bar', 'pie'):
+            assert f'<option value="{chart_type}"' in page
+        for dimension in dimensions:
+            assert f'<option value="{dimension}"' in page
+
+        table_match = re.search(
+            rf'<table id="{table_id}".*?</table>', page, re.DOTALL
+        )
+        assert table_match is not None
+        table = table_match.group()
+        table_header = re.search(r'<thead>(.*?)</thead>', table, re.DOTALL)
+        assert table_header is not None
+        row_matches = re.findall(
+            r'<tr data-href=\"[^\"]+\"[^>]*data-chart-va'
+            r"lues='([^']+)'[^>]*>(.*?)</tr>",
+            table,
+            re.DOTALL,
+        )
+        assert row_matches
+        column_count = table_header.group(1).count('<th ')
+        assert all(row.count('<td') == column_count for _, row in row_matches)
+        assert all(
+            set(dimensions).issubset(json.loads(values))
+            for values, _ in row_matches
+        )
+        if page_name == 'books.html':
+            assert table.count('data-chart-qualifier=') == len(row_matches)
+
     sessions_page = (output / 'reading-sessions.html').read_text(
         encoding='utf-8'
     )
+    sessions_chart_panel = re.search(
+        r'<details class="card reading-sessions-chart-card"[^>]*>',
+        sessions_page,
+    )
+    assert sessions_chart_panel is not None
+    assert ' open' not in sessions_chart_panel.group()
+    sessions_header = re.search(
+        r'<thead>(.*?)</thead>', sessions_page, re.DOTALL
+    )
+    assert sessions_header is not None
+    session_rows = re.findall(
+        r'<tr data-href="[^"]+">(.*?)</tr>', sessions_page, re.DOTALL
+    )
+    assert session_rows
+    column_count = sessions_header.group(1).count('<th ')
+    assert all(row.count('<td') == column_count for row in session_rows)
     assert (
         '<a href="reading-sessions.html" class="active" '
         'aria-current="page">Reading sessions</a>'
@@ -826,7 +1035,39 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert '<select id="reading-sessions-chart-period">' in sessions_page
     for period in ('day', 'week', 'month', 'year'):
         assert f'<option value="{period}"' in sessions_page
-    assert '<option value="week" selected>Week</option>' in sessions_page
+    assert '<option value="month" selected>Month</option>' in sessions_page
+    assert '<select id="reading-sessions-chart-type">' in sessions_page
+    assert '<option value="line" selected>Line</option>' in sessions_page
+    assert '<option value="bar">Bar</option>' in sessions_page
+    assert '<option value="pie">Pie</option>' in sessions_page
+    assert '<select id="reading-sessions-chart-breakdown">' in sessions_page
+    for breakdown in (
+        'period',
+        'work-edition',
+        'primary-genre',
+        'series',
+        'book',
+        'medium',
+        'format',
+        'work-structure',
+        'work-category',
+        'language',
+        'edition-type',
+        'authors',
+        'reading-days',
+        'work-rating',
+        'book-rating',
+    ):
+        assert f'<option value="{breakdown}"' in sessions_page
+    serialized_breakdowns = re.findall(
+        r"data-chart-breakdowns='([^']+)'", sessions_page
+    )
+    assert serialized_breakdowns
+    breakdown_data = [json.loads(item) for item in serialized_breakdowns]
+    assert all('medium' in item and 'format' in item for item in breakdown_data)
+    assert any(
+        'Literary fiction' in item['work-category'] for item in breakdown_data
+    )
     assert (
         '<input id="reading-sessions-chart-cumulative" type="checkbox" checked>'
         in sessions_page
@@ -839,6 +1080,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         '<th scope="col" class="fit-content">Language / edition type</th>'
         in (sessions_page)
     )
+    assert '<th scope="col">Medium and format</th>' in sessions_page
     assert '<th scope="col" class="fit-content">Work structure</th>' in (
         sessions_page
     )
@@ -998,13 +1240,14 @@ def test_language_edition_filter_example_has_distinct_combinations(
     ).read_text(encoding='utf-8')
     lists_page = (output / 'lists.html').read_text(encoding='utf-8')
     assert re.search(
-        r'<tr data-href="reading_list\.language_edition_filter_example\.html">'
+        r'<tr data-href="reading_list\.language_edition_filter_example'
+        r'\.html"[^>]*>'
         r'\s*<td>Language and edition type filter example</td>',
         lists_page,
     )
 
     rows = re.findall(
-        r'<tr data-href="[^"]+">(.*?)</tr>',
+        r'<tr data-href="[^"]+"[^>]*>(.*?)</tr>',
         filter_example_page,
         re.DOTALL,
     )

@@ -1,0 +1,32 @@
+{% macro entity_distribution_chart(table_id, chart_id, entity_label, dimensions, comparison_dimensions={}) %}
+<details class="card entity-distribution-chart-card" aria-labelledby="{{ chart_id }}-title">
+    <summary class="table-card-header entity-distribution-chart-summary">
+        <h2 class="table-card-title" id="{{ chart_id }}-title" data-default-title="{{ entity_label }} distribution">{{ entity_label }} distribution</h2>
+    </summary>
+    <div class="entity-distribution-chart-content">
+        <div class="entity-distribution-chart-controls" role="group" aria-label="Chart options">
+            <label class="entity-distribution-chart-control" for="{{ chart_id }}-type">
+                <span>Chart type</span>
+                <select id="{{ chart_id }}-type">
+                    <option value="bar" selected>Bar</option>
+                    <option value="pie">Pie</option>
+                </select>
+            </label>
+            <label class="entity-distribution-chart-control" for="{{ chart_id }}-dimension">
+                <span id="{{ chart_id }}-dimension-label">Break down by</span>
+                <select id="{{ chart_id }}-dimension">
+                    {% for value, label in dimensions %}
+                    <option value="{{ value }}"{% if loop.first %} selected{% endif %}>{{ comparison_dimensions.get(value, label) }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+        <div class="entity-distribution-chart-wrap">
+            <div class="entity-distribution-chart-canvas-wrap">
+                <canvas id="{{ chart_id }}" data-distribution-table="{{ table_id }}" data-distribution-entity="{{ entity_label | lower }}" data-chart-comparison-dimensions='{{ comparison_dimensions | tojson }}' role="img" aria-label="Distribution of {{ entity_label | lower }}"></canvas>
+            </div>
+            <p class="entity-distribution-chart-empty" id="{{ chart_id }}-empty" hidden>No visible {{ entity_label | lower }} match the current filters.</p>
+        </div>
+    </div>
+</details>
+{% endmacro %}
