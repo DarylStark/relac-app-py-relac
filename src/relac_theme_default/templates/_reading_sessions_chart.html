@@ -1,0 +1,56 @@
+{% macro reading_sessions_chart(table_id="reading-sessions-table", chart_id="reading-sessions-chart", title="Works read over time", empty_message="No completed works match the current filters.") %}
+<details class="card reading-sessions-chart-card" aria-labelledby="{{ chart_id }}-title">
+    <summary class="table-card-header reading-sessions-chart-summary">
+        <h2 class="table-card-title" id="{{ chart_id }}-title">{{ title }}</h2>
+    </summary>
+    <div class="reading-sessions-chart-content">
+        <div class="reading-sessions-chart-controls" role="group" aria-label="Chart options">
+            <label class="reading-sessions-chart-period" id="{{ chart_id }}-period-control" for="{{ chart_id }}-period">
+                <span>Group by</span>
+                <select id="{{ chart_id }}-period">
+                    <option value="day">Day</option>
+                    <option value="week">Week</option>
+                    <option value="month" selected>Month</option>
+                    <option value="year">Year</option>
+                </select>
+            </label>
+            <label class="reading-sessions-chart-type" for="{{ chart_id }}-type">
+                <span>Chart type</span>
+                <select id="{{ chart_id }}-type">
+                    <option value="line" selected>Line</option>
+                    <option value="bar">Bar</option>
+                    <option value="pie">Pie</option>
+                </select>
+            </label>
+            <label class="reading-sessions-chart-breakdown" id="{{ chart_id }}-breakdown-control" for="{{ chart_id }}-breakdown" hidden>
+                <span>Break down by</span>
+                <select id="{{ chart_id }}-breakdown">
+                    <option value="period" selected>Reading period</option>
+                    <option value="work-edition">Work edition</option>
+                    <option value="primary-genre">Primary genre</option>
+                    <option value="series">Series</option>
+                    <option value="book">Book</option>
+                    <option value="medium">Medium</option>
+                    <option value="format">Format</option>
+                    <option value="work-structure">Work structure</option>
+                    <option value="work-category">Work category</option>
+                    <option value="language">Language</option>
+                    <option value="edition-type">Edition type</option>
+                    <option value="authors">Authors</option>
+                    <option value="reading-days">Reading days</option>
+                    <option value="work-rating">Work rating</option>
+                    <option value="book-rating">Book rating</option>
+                </select>
+            </label>
+            <label class="reading-sessions-chart-cumulative" for="{{ chart_id }}-cumulative">
+                <input id="{{ chart_id }}-cumulative" type="checkbox" checked>
+                <span>Cumulative total</span>
+            </label>
+        </div>
+        <div class="reading-sessions-chart-wrap">
+            <canvas id="{{ chart_id }}" data-reading-sessions-table="{{ table_id }}" role="img" aria-label="Cumulative number of works read through each month"></canvas>
+            <p class="reading-sessions-chart-empty" id="{{ chart_id }}-empty" hidden>{{ empty_message }}</p>
+        </div>
+    </div>
+</details>
+{% endmacro %}

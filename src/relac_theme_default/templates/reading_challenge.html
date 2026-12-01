@@ -3,6 +3,7 @@
 
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_reading_session_table.html" import reading_session_table %}
+{% from "_reading_sessions_chart.html" import reading_sessions_chart %}
 
 {% block content %}
 <div class="content">
@@ -52,6 +53,16 @@
       </dl>
     </section>
   </div>
-  {{ reading_session_table(challenge_sessions, "Reading sessions in this challenge") }}
+  {{ reading_sessions_chart(
+      "challenge-reading-sessions-table",
+      "challenge-reading-sessions-chart",
+      "Works read in this challenge over time",
+      "No completed works match this challenge."
+  ) }}
+  {{ reading_session_table(
+      challenge_sessions,
+      "Reading sessions in this challenge",
+      "challenge-reading-sessions-table"
+  ) }}
 </div>
 {% endblock %}

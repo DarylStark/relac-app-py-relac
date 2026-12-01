@@ -9,6 +9,7 @@
 {% from "_rating_value.html" import rating_value %}
 {% from "_quote_cards.html" import quote_cards %}
 {% from "_detail_links.html" import detail_links %}
+{% from "_work_distribution_chart.html" import work_distribution_chart %}
 
 {% block content %}
 <div class="content">
@@ -75,6 +76,7 @@
   </div>
 
   {% if contributor.work_objs %}
+    {{ work_distribution_chart(chart_id="contributor-works-chart") }}
     {{ work_table(contributor.work_objs, title="Works for this contributor") }}
   {% endif %}
   {% if contributor.illustrator_work_edition_objs %}

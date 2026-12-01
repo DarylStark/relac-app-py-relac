@@ -1,23 +1,11 @@
 (() => {
-    const table = document.querySelector("#reading-sessions-table");
-    const chartPanel = document.querySelector(".reading-sessions-chart-card");
-    const canvas = document.querySelector("#reading-sessions-chart");
-    const emptyState = document.querySelector("#reading-sessions-chart-empty");
-    const periodSelect = document.querySelector("#reading-sessions-chart-period");
-    const periodControl = document.querySelector("#reading-sessions-chart-period-control");
-    const chartTypeSelect = document.querySelector("#reading-sessions-chart-type");
-    const breakdownControl = document.querySelector("#reading-sessions-chart-breakdown-control");
-    const breakdownSelect = document.querySelector("#reading-sessions-chart-breakdown");
-    const cumulativeToggle = document.querySelector("#reading-sessions-chart-cumulative");
-    if (
-        !table || !chartPanel || !canvas || !emptyState || !periodSelect || !periodControl
-        || !chartTypeSelect || !breakdownControl || !breakdownSelect || !cumulativeToggle
-        || typeof Chart === "undefined"
-    ) {
+    const canvases = document.querySelectorAll(
+        "canvas[data-reading-sessions-table]"
+    );
+    if (canvases.length === 0 || typeof Chart === "undefined") {
         return;
     }
 
-    const context = canvas.getContext("2d");
     const mutedColor = getComputedStyle(document.documentElement)
         .getPropertyValue("--muted").trim();
     const lineColor = getComputedStyle(document.documentElement)
@@ -25,8 +13,6 @@
     const pageColor = getComputedStyle(document.documentElement)
         .getPropertyValue("--page").trim();
     const pieColors = ["#3178c6", "#d56751", "#4e916b", "#d4a62f", "#845fa8", "#3e9b9a", "#bd6b98"];
-    let chart;
-    let renderedChartType;
 
     const getPeriodStart = (date, period) => {
         const periodStart = new Date(date);
@@ -63,6 +49,38 @@
                 : { month: "short", day: "numeric", year: "numeric" };
         return new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" });
     };
+
+    canvases.forEach((canvas) => {
+        const table = document.getElementById(
+            canvas.dataset.readingSessionsTable
+        );
+        const chartPanel = canvas.closest(".reading-sessions-chart-card");
+        const emptyState = document.getElementById(`${canvas.id}-empty`);
+        const periodSelect = document.getElementById(`${canvas.id}-period`);
+        const periodControl = document.getElementById(
+            `${canvas.id}-period-control`
+        );
+        const chartTypeSelect = document.getElementById(`${canvas.id}-type`);
+        const breakdownControl = document.getElementById(
+            `${canvas.id}-breakdown-control`
+        );
+        const breakdownSelect = document.getElementById(
+            `${canvas.id}-breakdown`
+        );
+        const cumulativeToggle = document.getElementById(
+            `${canvas.id}-cumulative`
+        );
+        if (
+            !table || !chartPanel || !emptyState || !periodSelect || !periodControl
+            || !chartTypeSelect || !breakdownControl || !breakdownSelect
+            || !cumulativeToggle
+        ) {
+            return;
+        }
+
+        const context = canvas.getContext("2d");
+        let chart;
+        let renderedChartType;
 
     const updateChart = () => {
         const period = periodSelect.value;
@@ -250,4 +268,5 @@
     breakdownSelect.addEventListener("change", updateChart);
     cumulativeToggle.addEventListener("change", updateChart);
     updateChart();
+    });
 })();

@@ -3,6 +3,7 @@
 
 {% from "_book_table.html" import book_table %}
 {% from "_breadcrumbs.html" import breadcrumbs %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 {% from "_rating_value.html" import rating_value %}
 {% from "_detail_labels.html" import detail_labels %}
 {% from "_detail_links.html" import detail_links %}
@@ -38,6 +39,22 @@
   </div>
 
   {{ detail_links(collection.links) }}
+  {{ entity_distribution_chart("books-table", "collection-books-chart", "Books in " ~ collection.name, [
+      ("contributors", "Contributors"),
+      ("illustrators", "Illustrators"),
+      ("translators", "Translators"),
+      ("publisher", "Publisher"),
+      ("imprint", "Imprint"),
+      ("medium", "Medium"),
+      ("format", "Format"),
+      ("language", "Language"),
+      ("works", "Works"),
+      ("availability", "Availability"),
+      ("owned", "Owned"),
+      ("reading-state", "Reading state"),
+      ("works-read", "Works read"),
+      ("rating", "Rating"),
+  ], {"works": "Work editions per book"}) }}
   {{ book_table(collection.book_objs, "Books in this collection") }}
 </div>
 {% endblock %}

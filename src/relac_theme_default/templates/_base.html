@@ -130,11 +130,11 @@
 
     <script src="static/local-dates.js" defer></script>
     <script src="static/sortable-tables.js" defer></script>
-    {% if active_page == "reading-sessions" %}
+    {% if active_page == "reading-sessions" or reading_challenge is defined %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="static/reading-sessions-chart.js" defer></script>
     {% endif %}
-    {% if active_page in ["contributors", "works", "work-editions", "books", "lists", "series", "characters", "locations", "collections", "owners", "labels", "reading-challenges"] %}
+    {% if active_page in ["contributors", "works", "work-editions", "books", "lists", "series", "characters", "locations", "collections", "owners", "labels", "reading-challenges"] and reading_challenge is not defined %}
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="static/entity-distribution-chart.js" defer></script>
     {% endif %}

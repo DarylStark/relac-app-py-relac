@@ -788,6 +788,18 @@ h3
     font: inherit;
 }
 
+.entity-distribution-chart-clear-filter
+{
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--page);
+    font: inherit;
+    cursor: pointer;
+}
+
 .entity-distribution-chart-wrap
 {
     position: relative;

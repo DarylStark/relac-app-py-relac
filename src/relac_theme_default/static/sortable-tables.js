@@ -471,6 +471,7 @@
         const filterCriteriaByColumn = new Map();
         const filterTypesByColumn = new Map();
         const sortActionsByColumn = new Map();
+        let chartFilter = null;
         const tableKey = table.id || "table";
         const itemName = table.id
             ? table.id.replace(/-table$/, "").replace(/-/g, " ")
@@ -758,7 +759,8 @@
             rows.forEach((row) => {
                 const toggle = row.querySelector("[data-row-detail-toggle]");
                 const isExpanded = toggle?.getAttribute("aria-expanded") === "true";
-                const isHidden = Array.from(selectedValuesByColumn).some(([columnIndex, selectedValues]) => {
+                const isHidden = !matchesChartFilter(row)
+                    || Array.from(selectedValuesByColumn).some(([columnIndex, selectedValues]) => {
                     const criterion = filterCriteriaByColumn.get(columnIndex);
                     if (selectedValues.size === 0 && !criterion) {
                         return false;
@@ -814,8 +816,48 @@
                 ? `No ${itemName} to display.`
                 : `No ${itemName} match the current filters.`;
             emptyStateRow.hidden = visibleCount > 0;
+            table.dispatchEvent(new CustomEvent("relac:chart-filter-changed", {
+                detail: chartFilter
+            }));
             table.dispatchEvent(new CustomEvent("relac:rows-updated"));
         };
+
+        const matchesChartFilter = (row) => {
+            if (!chartFilter) {
+                return true;
+            }
+            if (chartFilter.row) {
+                return chartFilter.row === row;
+            }
+
+            const chartValues = JSON.parse(row.dataset.chartValues || "{}");
+            const values = chartValues[chartFilter.dimension];
+            const valuesForRow = new Set(
+                Array.isArray(values)
+                    ? values.map(String).filter(Boolean)
+                    : []
+            );
+            if (valuesForRow.size === 0) {
+                valuesForRow.add("Unspecified");
+            }
+            return valuesForRow.has(chartFilter.value);
+        };
+
+        table.addEventListener("relac:chart-filter", (event) => {
+            const requestedFilter = event.detail;
+            if (!requestedFilter || requestedFilter.clear) {
+                chartFilter = null;
+            } else {
+                const sameFilter = chartFilter && (
+                    chartFilter.row || requestedFilter.row
+                        ? chartFilter.row === requestedFilter.row
+                        : chartFilter.dimension === requestedFilter.dimension
+                            && chartFilter.value === requestedFilter.value
+                );
+                chartFilter = sameFilter ? null : requestedFilter;
+            }
+            updateRows();
+        });
 
         headers.forEach((header, columnIndex) => {
             if (header.tagName !== "TH") {
@@ -1547,6 +1589,9 @@
 
         updateColumnVisibility();
         resetTableButton.addEventListener("click", () => {
+            table.dispatchEvent(new CustomEvent("relac:chart-filter", {
+                detail: { clear: true }
+            }));
             hiddenColumnKeys.clear();
             columnOrder = Array.from(headers.keys());
             try {

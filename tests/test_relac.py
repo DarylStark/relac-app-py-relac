@@ -126,6 +126,116 @@ def test_book_page_includes_isbn_details_popup(tmp_path: Path) -> None:
     assert '0099561549' in book_page
 
 
+def test_collection_and_owner_detail_pages_include_books_charts(
+    tmp_path: Path,
+) -> None:
+    """Render the Books chart for collection and owner book tables."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    detail_pages = {
+        'collection.penguin_clothbound_classics.html': (
+            'collection-books-chart',
+        ),
+        'owner.daryl.html': ('owner-books-chart',),
+    }
+    expected_dimensions = (
+        'contributors',
+        'illustrators',
+        'translators',
+        'publisher',
+        'imprint',
+        'medium',
+        'format',
+        'language',
+        'works',
+        'availability',
+        'owned',
+        'reading-state',
+        'works-read',
+        'rating',
+    )
+    for page_name, (chart_id,) in detail_pages.items():
+        page = (output / page_name).read_text(encoding='utf-8')
+        chart_panel = re.search(
+            r'<details class="card entity-distribution-chart-card"[^>]*>',
+            page,
+        )
+        assert chart_panel is not None
+        assert ' open' not in chart_panel.group()
+        assert f'id="{chart_id}"' in page
+        assert 'data-distribution-table="books-table"' in page
+        assert 'static/entity-distribution-chart.js' in page
+        for dimension in expected_dimensions:
+            assert f'<option value="{dimension}"' in page
+        assert '<option value="works">Work editions per book</option>' in page
+
+        books_table = re.search(
+            r'<table id="books-table".*?</table>', page, re.DOTALL
+        )
+        assert books_table is not None
+        assert "data-chart-values='" in books_table.group()
+        assert page.index(chart_panel.group()) < page.index(books_table.group())
+
+
+def test_contributor_series_and_reading_list_detail_pages_include_works_charts(
+    tmp_path: Path,
+) -> None:
+    """Render the Works chart on detail pages with work tables."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    detail_pages = {
+        'contributor.freida_mcfadden.html': 'contributor-works-chart',
+        'series.the_housemaid.html': 'series-works-chart',
+        'reading_list.my_reading_list.html': 'reading-list-works-chart',
+    }
+    expected_dimensions = (
+        'authors',
+        'structure',
+        'category',
+        'primary-genre',
+        'series',
+        'rating',
+        'reading-state',
+        'availability',
+    )
+    for page_name, chart_id in detail_pages.items():
+        page = (output / page_name).read_text(encoding='utf-8')
+        chart_panel = re.search(
+            r'<details class="card entity-distribution-chart-card"[^>]*>',
+            page,
+        )
+        assert chart_panel is not None
+        assert ' open' not in chart_panel.group()
+        assert f'id="{chart_id}"' in page
+        assert 'data-distribution-table="works-table"' in page
+        assert 'static/entity-distribution-chart.js' in page
+        for chart_type in ('bar', 'pie'):
+            assert f'<option value="{chart_type}"' in page
+        for dimension in expected_dimensions:
+            assert f'<option value="{dimension}"' in page
+
+        works_table = re.search(
+            r'<table id="works-table".*?</table>', page, re.DOTALL
+        )
+        assert works_table is not None
+        chart_values = re.findall(
+            r"data-chart-values='([^']+)'",
+            works_table.group(),
+        )
+        assert chart_values
+        assert all(
+            set(expected_dimensions).issubset(json.loads(values))
+            for values in chart_values
+        )
+        assert page.index(chart_panel.group()) < page.index(works_table.group())
+
+
 def test_isbn_details_popup_includes_translators_illustrators_and_language(
     tmp_path: Path,
 ) -> None:
@@ -961,6 +1071,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         assert ' open' not in chart_panel.group()
         assert f'id="{chart_id}"' in page
         assert f'data-distribution-table="{table_id}"' in page
+        assert f'id="{chart_id}-clear-filter"' in page
         assert 'static/entity-distribution-chart.js' in page
         canvas_match = re.search(rf'<canvas id="{chart_id}"[^>]*>', page)
         assert canvas_match is not None
@@ -1184,6 +1295,26 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         'class="availability-badge reading-challenge-state '
         'reading-challenge-state--in-progress">In progress</span>'
     ) in challenge_page
+    assert 'static/reading-sessions-chart.js' in challenge_page
+    assert 'static/entity-distribution-chart.js' not in challenge_page
+    assert 'id="challenge-reading-sessions-chart"' in challenge_page
+    assert (
+        'data-reading-sessions-table="challenge-reading-sessions-table"'
+        in challenge_page
+    )
+    assert '<select id="challenge-reading-sessions-chart-period">' in (
+        challenge_page
+    )
+    assert (
+        challenge_page.index('</dl>')
+        < challenge_page.index(
+            '<details class="card reading-sessions-chart-card"'
+        )
+        < challenge_page.index(
+            '<table class="resources" data-sortable '
+            'id="challenge-reading-sessions-table">'
+        )
+    )
     assert 'Reading sessions in this challenge' in challenge_page
     assert (
         'data-href="reading_session.nineteen_eighty_four_no_end_date__finished.html"'

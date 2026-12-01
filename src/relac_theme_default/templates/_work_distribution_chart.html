@@ -1,0 +1,14 @@
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
+
+{% macro work_distribution_chart(table_id="works-table", chart_id="works-chart") %}
+{{ entity_distribution_chart(table_id, chart_id, "Works", [
+    ("authors", "Authors"),
+    ("structure", "Structure"),
+    ("category", "Category"),
+    ("primary-genre", "Primary genre"),
+    ("series", "Series"),
+    ("rating", "Rating"),
+    ("reading-state", "Reading state"),
+    ("availability", "Availability"),
+]) }}
+{% endmacro %}

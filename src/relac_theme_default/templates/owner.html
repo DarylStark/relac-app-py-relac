@@ -5,6 +5,7 @@
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_detail_labels.html" import detail_labels %}
 {% from "_detail_links.html" import detail_links %}
+{% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
 {% block content %}
 <div class="content">
@@ -31,6 +32,22 @@
     {{ detail_labels(owner.label_objs) }}
   </div>
 
+  {{ entity_distribution_chart("books-table", "owner-books-chart", "Books owned by " ~ owner.name, [
+      ("contributors", "Contributors"),
+      ("illustrators", "Illustrators"),
+      ("translators", "Translators"),
+      ("publisher", "Publisher"),
+      ("imprint", "Imprint"),
+      ("medium", "Medium"),
+      ("format", "Format"),
+      ("language", "Language"),
+      ("works", "Works"),
+      ("availability", "Availability"),
+      ("owned", "Owned"),
+      ("reading-state", "Reading state"),
+      ("works-read", "Works read"),
+      ("rating", "Rating"),
+  ], {"works": "Work editions per book"}) }}
   {{ book_table(owner.book_objs, "Books owned by " ~ owner.name) }}
   {{ detail_links(owner.links) }}
 </div>

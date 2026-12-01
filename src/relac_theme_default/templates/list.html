@@ -6,6 +6,7 @@
 {% from "_rating_value.html" import rating_value %}
 {% from "_detail_labels.html" import detail_labels %}
 {% from "_detail_links.html" import detail_links %}
+{% from "_work_distribution_chart.html" import work_distribution_chart %}
 
 {% block content %}
 <div class="content">
@@ -50,6 +51,7 @@
       {{ detail_labels(list.label_objs) }}
   </div>
 
+  {{ work_distribution_chart(chart_id="reading-list-works-chart") }}
   {{ work_table(list.combined_works, show_order=true, title="Works in this reading list", show_work_edition=true, show_note=true) }}
   {{ detail_links(list.links) }}
 
