@@ -639,6 +639,8 @@ h3
 }
 
 .reading-sessions-chart-period,
+.reading-sessions-chart-type,
+.reading-sessions-chart-breakdown,
 .reading-sessions-chart-cumulative
 {
     display: flex;
@@ -648,12 +650,16 @@ h3
     font-size: 13px;
 }
 
-.reading-sessions-chart-period
+.reading-sessions-chart-period,
+.reading-sessions-chart-type,
+.reading-sessions-chart-breakdown
 {
     color: var(--muted);
 }
 
-.reading-sessions-chart-period select
+.reading-sessions-chart-period select,
+.reading-sessions-chart-type select,
+.reading-sessions-chart-breakdown select
 {
     min-height: 34px;
     padding: 5px 8px;
@@ -662,6 +668,12 @@ h3
     color: var(--text);
     background: var(--page);
     font: inherit;
+}
+
+.reading-sessions-chart-period[hidden],
+.reading-sessions-chart-breakdown[hidden]
+{
+    display: none;
 }
 
 .reading-sessions-chart-cumulative

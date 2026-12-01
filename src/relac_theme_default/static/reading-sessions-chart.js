@@ -3,8 +3,16 @@
     const canvas = document.querySelector("#reading-sessions-chart");
     const emptyState = document.querySelector("#reading-sessions-chart-empty");
     const periodSelect = document.querySelector("#reading-sessions-chart-period");
+    const periodControl = document.querySelector("#reading-sessions-chart-period-control");
+    const chartTypeSelect = document.querySelector("#reading-sessions-chart-type");
+    const breakdownControl = document.querySelector("#reading-sessions-chart-breakdown-control");
+    const breakdownSelect = document.querySelector("#reading-sessions-chart-breakdown");
     const cumulativeToggle = document.querySelector("#reading-sessions-chart-cumulative");
-    if (!table || !canvas || !emptyState || !periodSelect || !cumulativeToggle || typeof Chart === "undefined") {
+    if (
+        !table || !canvas || !emptyState || !periodSelect || !periodControl
+        || !chartTypeSelect || !breakdownControl || !breakdownSelect || !cumulativeToggle
+        || typeof Chart === "undefined"
+    ) {
         return;
     }
 
@@ -13,7 +21,11 @@
         .getPropertyValue("--muted").trim();
     const lineColor = getComputedStyle(document.documentElement)
         .getPropertyValue("--focus").trim();
+    const pageColor = getComputedStyle(document.documentElement)
+        .getPropertyValue("--page").trim();
+    const pieColors = ["#3178c6", "#d56751", "#4e916b", "#d4a62f", "#845fa8", "#3e9b9a", "#bd6b98"];
     let chart;
+    let renderedChartType;
 
     const getPeriodStart = (date, period) => {
         const periodStart = new Date(date);
@@ -53,8 +65,17 @@
 
     const updateChart = () => {
         const period = periodSelect.value;
-        const isCumulative = cumulativeToggle.checked;
+        const chartType = chartTypeSelect.value;
+        const isPie = chartType === "pie";
+        const breakdownKey = breakdownSelect.value;
+        const isBreakdownChart = chartType !== "line" && breakdownKey !== "period";
+        const breakdownLabel = breakdownSelect.selectedOptions[0].textContent.toLowerCase();
+        const isCumulative = cumulativeToggle.checked && !isPie && !isBreakdownChart;
+        breakdownControl.hidden = chartType === "line";
+        periodControl.hidden = isBreakdownChart;
+        cumulativeToggle.disabled = isPie || isBreakdownChart;
         const worksByPeriod = new Map();
+        const worksByBreakdown = new Map();
         table.querySelectorAll("tbody tr").forEach((row) => {
             const chartData = row.querySelector("[data-chart-state]");
             if (row.hidden || !chartData || chartData.dataset.chartState !== "finished") {
@@ -62,8 +83,23 @@
             }
 
             const workId = chartData.dataset.chartWork;
+            if (!workId) {
+                return;
+            }
+
+            if (isBreakdownChart) {
+                const breakdowns = JSON.parse(chartData.dataset.chartBreakdowns || "{}");
+                const values = breakdowns[breakdownKey] || ["Unspecified"];
+                for (const value of new Set(values)) {
+                    if (!worksByBreakdown.has(value)) {
+                        worksByBreakdown.set(value, new Set());
+                    }
+                    worksByBreakdown.get(value).add(workId);
+                }
+            }
+
             const endDate = chartData.dataset.chartEndDate;
-            if (!workId || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
                 return;
             }
 
@@ -75,7 +111,7 @@
             worksByPeriod.get(periodKey).add(workId);
         });
 
-        if (worksByPeriod.size === 0) {
+        if (isBreakdownChart ? worksByBreakdown.size === 0 : worksByPeriod.size === 0) {
             chart?.destroy();
             chart = undefined;
             canvas.hidden = true;
@@ -83,79 +119,106 @@
             return;
         }
 
-        const periodKeys = Array.from(worksByPeriod.keys()).sort();
-        const firstPeriod = new Date(`${periodKeys[0]}T00:00:00Z`);
-        const lastPeriod = new Date(`${periodKeys[periodKeys.length - 1]}T00:00:00Z`);
-        const labels = [];
-        const values = [];
-        const formatter = getFormatter(period);
-        let totalWorksRead = 0;
-        for (let cursor = firstPeriod;
-            cursor <= lastPeriod;
-            cursor = incrementPeriod(cursor, period)) {
-            const periodKey = cursor.toISOString().slice(0, 10);
-            const periodCount = worksByPeriod.get(periodKey)?.size ?? 0;
-            labels.push(formatter.format(cursor));
-            totalWorksRead += periodCount;
-            values.push(isCumulative ? totalWorksRead : periodCount);
+        let labels;
+        let values;
+        let dataLabel;
+        if (isBreakdownChart) {
+            labels = Array.from(worksByBreakdown.keys()).sort();
+            values = labels.map((value) => worksByBreakdown.get(value).size);
+            dataLabel = `Works by ${breakdownLabel}`;
+        } else {
+            const periodKeys = Array.from(worksByPeriod.keys()).sort();
+            const firstPeriod = new Date(`${periodKeys[0]}T00:00:00Z`);
+            const lastPeriod = new Date(`${periodKeys[periodKeys.length - 1]}T00:00:00Z`);
+            labels = [];
+            values = [];
+            const formatter = getFormatter(period);
+            let totalWorksRead = 0;
+            for (let cursor = firstPeriod;
+                cursor <= lastPeriod;
+                cursor = incrementPeriod(cursor, period)) {
+                const periodKey = cursor.toISOString().slice(0, 10);
+                const periodCount = worksByPeriod.get(periodKey)?.size ?? 0;
+                labels.push(formatter.format(cursor));
+                totalWorksRead += periodCount;
+                values.push(isCumulative ? totalWorksRead : periodCount);
+            }
+            dataLabel = isCumulative ? "Total works read" : "Works read in period";
         }
 
         const periodLabel = periodSelect.selectedOptions[0].textContent.toLowerCase();
-        const dataLabel = isCumulative ? "Total works read" : "Works read in period";
+        const chartAriaLabel = isBreakdownChart
+            ? `Number of completed works by ${breakdownLabel}, shown as a ${isPie ? "pie" : "bar"} chart`
+            : isPie
+                ? `Number of works read per ${periodLabel}, shown as a pie chart`
+                : isCumulative
+                    ? `Cumulative number of works read through each ${periodLabel}`
+                    : `Number of works read per ${periodLabel}`;
         canvas.setAttribute(
             "aria-label",
-            isCumulative
-                ? `Cumulative number of works read through each ${periodLabel}`
-                : `Number of works read per ${periodLabel}`
+            chartAriaLabel
         );
+        const backgroundColor = isPie
+            ? labels.map((_, index) => pieColors[index % pieColors.length])
+            : lineColor;
+        const tooltipLabel = (item) => isBreakdownChart
+            ? `${item.formattedValue} works: ${item.label}`
+            : isCumulative
+                ? `${item.formattedValue} total works read`
+                : `${item.formattedValue} works read`;
 
         canvas.hidden = false;
         emptyState.hidden = true;
+        if (chart && renderedChartType !== chartType) {
+            chart.destroy();
+            chart = undefined;
+        }
         if (chart) {
             chart.data.labels = labels;
             chart.data.datasets[0].data = values;
             chart.data.datasets[0].label = dataLabel;
-            chart.options.plugins.tooltip.callbacks.label = (item) =>
-                isCumulative
-                    ? `${item.formattedValue} total works read`
-                    : `${item.formattedValue} works read`;
+            chart.data.datasets[0].backgroundColor = backgroundColor;
+            chart.data.datasets[0].borderColor = isPie ? pageColor : lineColor;
+            chart.options.plugins.tooltip.callbacks.label = tooltipLabel;
             chart.update();
             return;
         }
 
         chart = new Chart(context, {
-            type: "line",
+            type: chartType,
             data: {
                 labels,
                 datasets: [{
                     label: dataLabel,
                     data: values,
-                    borderColor: lineColor,
-                    backgroundColor: lineColor,
+                    borderColor: isPie ? pageColor : lineColor,
+                    backgroundColor,
                     borderWidth: 2,
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    tension: 0.25
+                    pointRadius: chartType === "line" ? 3 : 0,
+                    pointHoverRadius: chartType === "line" ? 5 : 0,
+                    tension: chartType === "line" ? 0.25 : 0
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: {
+                interaction: isPie ? { intersect: true } : {
                     intersect: false,
                     mode: "index"
                 },
                 plugins: {
-                    legend: { display: false },
+                    legend: {
+                        display: isPie,
+                        position: "bottom",
+                        labels: { color: mutedColor }
+                    },
                     tooltip: {
                         callbacks: {
-                            label: (item) => isCumulative
-                                ? `${item.formattedValue} total works read`
-                                : `${item.formattedValue} works read`
+                            label: tooltipLabel
                         }
                     }
                 },
-                scales: {
+                scales: isPie ? {} : {
                     x: {
                         ticks: { color: mutedColor, maxRotation: 0, autoSkip: true },
                         grid: { display: false }
@@ -168,10 +231,13 @@
                 }
             }
         });
+        renderedChartType = chartType;
     };
 
     table.addEventListener("relac:rows-updated", updateChart);
     periodSelect.addEventListener("change", updateChart);
+    chartTypeSelect.addEventListener("change", updateChart);
+    breakdownSelect.addEventListener("change", updateChart);
     cumulativeToggle.addEventListener("change", updateChart);
     updateChart();
 })();

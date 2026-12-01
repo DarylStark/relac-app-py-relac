@@ -815,6 +815,16 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     sessions_page = (output / 'reading-sessions.html').read_text(
         encoding='utf-8'
     )
+    sessions_header = re.search(
+        r'<thead>(.*?)</thead>', sessions_page, re.DOTALL
+    )
+    assert sessions_header is not None
+    session_rows = re.findall(
+        r'<tr data-href="[^"]+">(.*?)</tr>', sessions_page, re.DOTALL
+    )
+    assert session_rows
+    column_count = sessions_header.group(1).count('<th ')
+    assert all(row.count('<td') == column_count for row in session_rows)
     assert (
         '<a href="reading-sessions.html" class="active" '
         'aria-current="page">Reading sessions</a>'
@@ -826,7 +836,39 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert '<select id="reading-sessions-chart-period">' in sessions_page
     for period in ('day', 'week', 'month', 'year'):
         assert f'<option value="{period}"' in sessions_page
-    assert '<option value="week" selected>Week</option>' in sessions_page
+    assert '<option value="month" selected>Month</option>' in sessions_page
+    assert '<select id="reading-sessions-chart-type">' in sessions_page
+    assert '<option value="line" selected>Line</option>' in sessions_page
+    assert '<option value="bar">Bar</option>' in sessions_page
+    assert '<option value="pie">Pie</option>' in sessions_page
+    assert '<select id="reading-sessions-chart-breakdown">' in sessions_page
+    for breakdown in (
+        'period',
+        'work-edition',
+        'primary-genre',
+        'series',
+        'book',
+        'medium',
+        'format',
+        'work-structure',
+        'work-category',
+        'language',
+        'edition-type',
+        'authors',
+        'reading-days',
+        'work-rating',
+        'book-rating',
+    ):
+        assert f'<option value="{breakdown}"' in sessions_page
+    serialized_breakdowns = re.findall(
+        r"data-chart-breakdowns='([^']+)'", sessions_page
+    )
+    assert serialized_breakdowns
+    breakdown_data = [json.loads(item) for item in serialized_breakdowns]
+    assert all('medium' in item and 'format' in item for item in breakdown_data)
+    assert any(
+        'Literary fiction' in item['work-category'] for item in breakdown_data
+    )
     assert (
         '<input id="reading-sessions-chart-cumulative" type="checkbox" checked>'
         in sessions_page
@@ -839,6 +881,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         '<th scope="col" class="fit-content">Language / edition type</th>'
         in (sessions_page)
     )
+    assert '<th scope="col">Medium and format</th>' in sessions_page
     assert '<th scope="col" class="fit-content">Work structure</th>' in (
         sessions_page
     )
