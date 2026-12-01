@@ -21,8 +21,9 @@
         const typeSelect = document.getElementById(`${canvas.id}-type`);
         const dimensionSelect = document.getElementById(`${canvas.id}-dimension`);
         const dimensionPrompt = document.getElementById(`${canvas.id}-dimension-label`);
+        const clearFilterButton = document.getElementById(`${canvas.id}-clear-filter`);
         const emptyState = document.getElementById(`${canvas.id}-empty`);
-        if (!table || !chartPanel || !chartWrap || !canvasWrap || !chartTitle || !typeSelect || !dimensionSelect || !dimensionPrompt || !emptyState) {
+        if (!table || !chartPanel || !chartWrap || !canvasWrap || !chartTitle || !typeSelect || !dimensionSelect || !dimensionPrompt || !clearFilterButton || !emptyState) {
             return;
         }
 
@@ -40,6 +41,7 @@
                 .filter((row) => !row.hidden);
             const comparisonLabel = comparisonDimensions[dimension];
             const isComparison = Boolean(comparisonLabel);
+            let comparisonRows = [];
             let labels;
             let values;
 
@@ -49,11 +51,13 @@
                         row.dataset.chartValues || "{}"
                     );
                     return {
+                        row,
                         label: row.cells[0]?.textContent.trim() || "Unnamed",
                         qualifier: row.dataset.chartQualifier,
                         value: Number(valuesByDimension[dimension]?.[0])
                     };
                 }).filter((point) => Number.isFinite(point.value));
+                comparisonRows = points.map((point) => point.row);
                 const labelCounts = new Map();
                 points.forEach((point) => {
                     labelCounts.set(
@@ -144,6 +148,26 @@
             const tooltipLabel = (item) => isComparison
                 ? `${comparisonLabel}: ${item.formattedValue}`
                 : `${item.formattedValue} ${entityLabel}`;
+            const handleChartClick = (_event, activeElements) => {
+                const pointIndex = activeElements[0]?.index;
+                if (pointIndex === undefined) {
+                    return;
+                }
+
+                const selectedLabel = labels[pointIndex];
+                table.dispatchEvent(new CustomEvent("relac:chart-filter", {
+                    detail: isComparison
+                        ? {
+                            row: comparisonRows[pointIndex],
+                            label: selectedLabel
+                        }
+                        : {
+                            dimension,
+                            value: selectedLabel,
+                            label: `${dimensionLabel}: ${selectedLabel}`
+                        }
+                }));
+            };
             const scales = isPie ? {} : {
                 x: {
                     beginAtZero: isComparison,
@@ -227,6 +251,7 @@
                 chart.data.datasets[0].borderColor = isPie ? pageColor : lineColor;
                 chart.options.indexAxis = isComparison && !isPie ? "y" : "x";
                 chart.options.scales = scales;
+                chart.options.onClick = handleChartClick;
                 chart.options.plugins.legend.display = isPie;
                 chart.options.plugins.tooltip.callbacks.label = tooltipLabel;
                 chart.update();
@@ -248,6 +273,7 @@
                 },
                 options: {
                     indexAxis: isComparison && !isPie ? "y" : "x",
+                    onClick: handleChartClick,
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
@@ -268,6 +294,18 @@
         };
 
         table.addEventListener("relac:rows-updated", updateChart);
+        table.addEventListener("relac:chart-filter-changed", (event) => {
+            const activeFilter = event.detail;
+            clearFilterButton.hidden = !activeFilter;
+            clearFilterButton.textContent = activeFilter
+                ? `Clear chart filter: ${activeFilter.label}`
+                : "Clear chart filter";
+        });
+        clearFilterButton.addEventListener("click", () => {
+            table.dispatchEvent(new CustomEvent("relac:chart-filter", {
+                detail: { clear: true }
+            }));
+        });
         chartPanel.addEventListener("toggle", () => {
             if (chartPanel.open) {
                 updateChart();

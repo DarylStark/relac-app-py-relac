@@ -730,6 +730,56 @@ h3
     accent-color: var(--selection);
 }
 
+.reading-sessions-chart-navigation
+{
+    display: flex;
+    gap: 4px;
+}
+
+.reading-sessions-chart-navigation[hidden]
+{
+    display: none;
+}
+
+.reading-sessions-chart-navigation-button
+{
+    min-width: 34px;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--page);
+    font: inherit;
+    cursor: pointer;
+}
+
+.reading-sessions-chart-navigation-button:hover
+{
+    border-color: var(--focus);
+}
+
+.reading-sessions-chart-navigation-button:focus-visible
+{
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.reading-sessions-chart-reset
+{
+    min-width: auto;
+}
+
+.reading-sessions-chart-wrap--navigable canvas
+{
+    cursor: grab;
+}
+
+.reading-sessions-chart-wrap--navigable canvas:active
+{
+    cursor: grabbing;
+}
+
 .reading-sessions-chart-empty
 {
     position: absolute;
@@ -786,6 +836,18 @@ h3
     color: var(--text);
     background: var(--page);
     font: inherit;
+}
+
+.entity-distribution-chart-clear-filter
+{
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--page);
+    font: inherit;
+    cursor: pointer;
 }
 
 .entity-distribution-chart-wrap
