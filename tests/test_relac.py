@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+from relac.model import ChapterAnalysis, Work, WorkPart
 from relac.relac import Relac
 from relac.yaml_repo_loader import YamlRepoLoader
 
@@ -790,6 +791,111 @@ def test_generated_analysis_pages_have_read_status_controls(
     assert 'aria-label="Analysis available"' in chapter_page
     assert 'data-read-group-label="Chapters"' in chapter_page
     assert 'data-read-group-label="Part 1"' in chapter_page
+
+
+def test_generated_chapter_pages_combine_overlapping_ranges(
+    tmp_path: Path,
+) -> None:
+    """Render chapter-level and range-level content on shared pages."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    work = next(
+        work
+        for work in relac.database.get_all_values(Work)
+        if work.id == 'work.john_williams__stoner'
+    )
+    work.chapters = [
+        *[
+            ChapterAnalysis(
+                number=number,
+                part=1,
+                summary=f'Summary for chapter {number}.',
+            )
+            for number in range(1, 18)
+        ],
+        ChapterAnalysis(
+            number=1,
+            end_number=17,
+            part=1,
+            analysis='Analysis for chapters 1-17.',
+        ),
+        ChapterAnalysis(
+            number=18,
+            end_number=20,
+            part=1,
+            summary='Summary for chapters 18-20.',
+        ),
+        ChapterAnalysis(
+            number=18,
+            end_number=20,
+            part=1,
+            analysis='Analysis for chapters 18-20.',
+        ),
+    ]
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    first_page = output / (
+        'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapters-1-17.html'
+    )
+    first_page_content = first_page.read_text(encoding='utf-8')
+    assert 'Part 1: Chapters 1-17' in first_page_content
+    assert 'Summary for chapter 1.' in first_page_content
+    assert 'Summary for chapter 17.' in first_page_content
+    assert 'Analysis for chapters 1-17.' in first_page_content
+    assert not (
+        output / 'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapter-1.html'
+    ).exists()
+
+    matching_range_page = output / (
+        'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapters-18-20.html'
+    )
+    matching_range_content = matching_range_page.read_text(encoding='utf-8')
+    assert 'Summary for chapters 18-20.' in matching_range_content
+    assert 'Analysis for chapters 18-20.' in matching_range_content
+
+
+def test_titled_work_parts_display_titles_in_numeric_order(
+    tmp_path: Path,
+) -> None:
+    """Replace visible part numbers with titles without sorting by title."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    work = next(
+        work
+        for work in relac.database.get_all_values(Work)
+        if work.id == 'work.john_williams__stoner'
+    )
+    work.parts = [
+        WorkPart(number=10, title='Zeta'),
+        WorkPart(number=2, title='Alpha'),
+        WorkPart(number=1, title='Middle'),
+    ]
+    work.chapters = [
+        ChapterAnalysis(number=1, part=10, summary='Part ten.'),
+        ChapterAnalysis(number=1, part=2, summary='Part two.'),
+        ChapterAnalysis(number=1, part=1, summary='Part one.'),
+    ]
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    work_page = (output / f'{work.id}.html').read_text(encoding='utf-8')
+    part_title_positions = [
+        work_page.index(f'>{title}</summary>')
+        for title in ('Middle', 'Alpha', 'Zeta')
+    ]
+    assert part_title_positions == sorted(part_title_positions)
+    for part_number in (1, 2, 10):
+        assert f'>Part {part_number}</summary>' not in work_page
+
+    chapter_page = (
+        output / f'literary_analysis_chapter.{work.id}.part-1.chapter-1.html'
+    ).read_text(encoding='utf-8')
+    assert 'Middle: Chapter 1' in chapter_page
+    assert 'Part 1: Chapter 1' not in chapter_page
 
 
 def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915

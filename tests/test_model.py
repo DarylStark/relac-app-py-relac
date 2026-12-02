@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from relac.exceptions import DoubleModelNameError
 from relac.model import (
     Book,
+    ChapterAnalysis,
     Character,
     IsFinishedReadingSessionSpec,
     ReadingChallenge,
@@ -23,6 +24,25 @@ from relac.model import (
     WorkEditionType,
     register_model,
 )
+
+
+def test_chapter_analysis_rejects_reversed_range() -> None:
+    """A chapter range must end at or after its first chapter."""
+    with pytest.raises(ValidationError, match='end_number'):
+        ChapterAnalysis(number=17, end_number=1)
+
+
+def test_work_part_titles_resolve_from_part_numbers() -> None:
+    """Keep the numeric part identifier while providing a display title."""
+    work = Work(
+        title='Test Work',
+        authors=[],
+        parts=[{'number': 1, 'title': 'The Beginning'}],
+    )
+
+    assert work.get_part_title(1) == 'The Beginning'
+    assert work.get_part_label(1) == 'The Beginning'
+    assert work.get_part_label(2) == 'Part 2'
 
 
 def test_character_nicknames_default_to_empty_list() -> None:

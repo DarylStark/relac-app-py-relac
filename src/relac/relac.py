@@ -290,19 +290,19 @@ class Relac:
                     analysis_path.write_text(analysis_html)
 
                 if (
-                    work.chapters
+                    work.chapter_pages
                     and 'literary_analysis_chapter' in metadata.resource_pages
                 ):
                     chapter_template = env.get_template(
                         metadata.resource_pages['literary_analysis_chapter']
                     )
-                    for chapter in work.chapters:
+                    for chapter_page in work.chapter_pages:
                         chapter_html = chapter_template.render(
-                            work=work, chapter=chapter
+                            work=work, chapter_page=chapter_page
                         )
                         chapter_path = output / (
                             f'literary_analysis_chapter.{work.id}.'
-                            f'{chapter.page_id}.html'
+                            f'{chapter_page.page_id}.html'
                         )
                         chapter_path.write_text(chapter_html)
 

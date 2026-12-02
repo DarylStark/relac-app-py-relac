@@ -594,10 +594,25 @@ class ChapterAnalysis(BaseModel):
     """Analysis for a chapter."""
 
     number: int
+    end_number: int | None = None
     part: int | None = None
     title: str | None = None
     summary: str | None = None
     analysis: str | None = None
+
+    @model_validator(mode='after')
+    def validate_chapter_range(self) -> ChapterAnalysis:
+        """Ensure a chapter range ends at or after its first chapter."""
+        if self.end_number is not None and self.end_number < self.number:
+            raise ValueError(
+                'end_number must be greater than or equal to number'
+            )
+        return self
+
+    @property
+    def last_number(self) -> int:
+        """Get the final chapter number covered by this entry."""
+        return self.end_number if self.end_number is not None else self.number
 
     @property
     def page_id(self) -> str:
@@ -605,6 +620,75 @@ class ChapterAnalysis(BaseModel):
         if self.part is None:
             return str(self.number)
         return f'part-{self.part}.chapter-{self.number}'
+
+
+@dataclass
+class ChapterAnalysisPage:
+    """A rendered page containing analysis entries for one chapter span."""
+
+    part: int | None
+    part_title: str | None
+    start_number: int
+    end_number: int
+    entries: list[ChapterAnalysis]
+
+    @property
+    def page_id(self) -> str:
+        """Get a stable page identifier for this chapter span."""
+        if self.start_number == self.end_number:
+            if self.part is None:
+                return str(self.start_number)
+            return f'part-{self.part}.chapter-{self.start_number}'
+        prefix = f'part-{self.part}.' if self.part is not None else ''
+        return f'{prefix}chapters-{self.start_number}-{self.end_number}'
+
+    @property
+    def label(self) -> str:
+        """Get the display label for this chapter span."""
+        if self.start_number == self.end_number:
+            title = next(
+                (entry.title for entry in self.entries if entry.title), None
+            )
+            chapter_label = (
+                f'{self.start_number}. {title}'
+                if title
+                else f'Chapter {self.start_number}'
+            )
+        else:
+            chapter_label = f'Chapters {self.start_number}-{self.end_number}'
+        if self.part is not None:
+            part_label = self.part_title or f'Part {self.part}'
+            return f'{part_label}: {chapter_label}'
+        return chapter_label
+
+    @property
+    def summary_entries(self) -> list[ChapterAnalysis]:
+        """Get entries on this page that contain a summary."""
+        return [entry for entry in self.entries if entry.summary]
+
+    @property
+    def analysis_entries(self) -> list[ChapterAnalysis]:
+        """Get entries on this page that contain an analysis."""
+        return [entry for entry in self.entries if entry.analysis]
+
+    @property
+    def has_summary(self) -> bool:
+        """Whether this page contains any summary text."""
+        return bool(self.summary_entries)
+
+    @property
+    def has_analysis(self) -> bool:
+        """Whether this page contains any analysis text."""
+        return bool(self.analysis_entries)
+
+    @staticmethod
+    def content_label(entry: ChapterAnalysis) -> str:
+        """Get a label for one content entry on a combined page."""
+        if entry.end_number is not None and entry.end_number > entry.number:
+            return f'Chapters {entry.number}-{entry.end_number}'
+        if entry.title:
+            return f'{entry.number}. {entry.title}'
+        return f'Chapter {entry.number}'
 
 
 @register_model('quote')
@@ -699,6 +783,13 @@ class GenreClassification(BaseModel):
     subgenres: list[str] = Field(default_factory=list)
 
 
+class WorkPart(BaseModel):
+    """A titled part of a work."""
+
+    number: int
+    title: str
+
+
 @register_model('work')
 class Work(LabelledResource):
     """Model for a work."""
@@ -713,6 +804,7 @@ class Work(LabelledResource):
     work_analysis: str | None = None
     structure: StoryStructure | None = None
     setting: StorySetting | None = None
+    parts: list[WorkPart] = Field(default_factory=list)
     characters: list[WorkCharacter] = Field(default_factory=list)
     chapters: list[ChapterAnalysis] = Field(default_factory=list)
     quotes: list[str] = Field(default_factory=list)
@@ -812,18 +904,123 @@ class Work(LabelledResource):
             SearchIndexData(
                 resource_type='Chapter',
                 resource_id=(
-                    f'literary_analysis_chapter.{self.id}.{chapter.page_id}'
+                    f'literary_analysis_chapter.{self.id}.{chapter_page.page_id}'
                 ),
-                title=(
-                    f'Part {chapter.part}: ' if chapter.part is not None else ''
-                )
-                + f'{chapter.number}. {chapter.title}',
+                title=chapter_page.label,
                 details=[search_detail('Work', self.title)],
                 search_terms=[self.title],
             )
-            for chapter in self.chapters
-            if chapter.title
+            for chapter_page in self.chapter_pages
+            if chapter_page.start_number != chapter_page.end_number
+            or any(entry.title for entry in chapter_page.entries)
         ]
+
+    @property
+    def chapter_pages(self) -> list[ChapterAnalysisPage]:
+        """Combine overlapping chapter entries into rendered pages."""
+        indexed_chapters = list(enumerate(self.chapters))
+        ranged_chapters = sorted(
+            (
+                (index, chapter)
+                for index, chapter in indexed_chapters
+                if chapter.last_number > chapter.number
+            ),
+            key=lambda item: (
+                item[1].part is not None,
+                item[1].part or 0,
+                item[1].number,
+            ),
+        )
+
+        range_groups: list[tuple[int | None, int, int]] = []
+        for _, chapter in ranged_chapters:
+            if (
+                range_groups
+                and range_groups[-1][0] == chapter.part
+                and chapter.number <= range_groups[-1][2]
+            ):
+                part, start_number, end_number = range_groups[-1]
+                range_groups[-1] = (
+                    part,
+                    start_number,
+                    max(end_number, chapter.last_number),
+                )
+            else:
+                range_groups.append(
+                    (chapter.part, chapter.number, chapter.last_number)
+                )
+
+        page_entries: list[tuple[int, ChapterAnalysisPage]] = []
+        assigned_indices: set[int] = set()
+        for part, start_number, end_number in range_groups:
+            indexed_entries = [
+                (index, chapter)
+                for index, chapter in indexed_chapters
+                if chapter.part == part
+                and start_number <= chapter.number <= end_number
+                and chapter.last_number >= start_number
+            ]
+            entry_indices = [index for index, _ in indexed_entries]
+            assigned_indices.update(entry_indices)
+            page_entries.append(
+                (
+                    min(entry_indices),
+                    ChapterAnalysisPage(
+                        part,
+                        self.get_part_title(part),
+                        start_number,
+                        end_number,
+                        [chapter for _, chapter in indexed_entries],
+                    ),
+                )
+            )
+
+        remaining_by_chapter: dict[
+            tuple[int | None, int], list[tuple[int, ChapterAnalysis]]
+        ] = {}
+        for index, chapter in indexed_chapters:
+            if index not in assigned_indices:
+                remaining_by_chapter.setdefault(
+                    (chapter.part, chapter.number), []
+                ).append((index, chapter))
+
+        for (part, number), indexed_entries in remaining_by_chapter.items():
+            page_entries.append(
+                (
+                    indexed_entries[0][0],
+                    ChapterAnalysisPage(
+                        part,
+                        self.get_part_title(part),
+                        number,
+                        number,
+                        [chapter for _, chapter in indexed_entries],
+                    ),
+                )
+            )
+
+        ordered_pages = sorted(
+            page_entries,
+            key=lambda item: (
+                item[1].part is not None,
+                item[1].part or 0,
+                item[1].start_number,
+                item[0],
+            ),
+        )
+        return [chapter_page for _, chapter_page in ordered_pages]
+
+    def get_part_title(self, number: int | None) -> str | None:
+        """Get the title for a numbered part, if one has been defined."""
+        if number is None:
+            return None
+        return next(
+            (part.title for part in self.parts if part.number == number),
+            None,
+        )
+
+    def get_part_label(self, number: int) -> str:
+        """Get a part title or its numbered fallback label."""
+        return self.get_part_title(number) or f'Part {number}'
 
     # Properties
     @property
