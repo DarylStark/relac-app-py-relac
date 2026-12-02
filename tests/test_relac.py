@@ -202,6 +202,7 @@ def test_contributor_series_and_reading_list_detail_pages_include_works_charts(
         'primary-genre',
         'series',
         'language',
+        'original-language',
         'rating',
         'reading-state',
         'availability',
@@ -624,10 +625,10 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
 
 
-def test_reading_list_language_falls_back_to_original_edition(
+def test_reading_list_separates_edition_and_original_languages(
     tmp_path: Path,
 ) -> None:
-    """Use the work language when a listed edition has no language."""
+    """Keep edition language distinct from the work's original language."""
     repo_path = tmp_path / 'repo'
     repo_path.mkdir()
     (repo_path / 'library.yml').write_text(
@@ -677,6 +678,7 @@ def test_reading_list_language_falls_back_to_original_edition(
     assert table_header is not None
     assert table_header.group(1).count('>Language / edition type</th>') == 1
     assert '>Language</th>' not in table_header.group(1)
+    assert '>Original language</th>' in table_header.group(1)
 
     rows = re.findall(
         r'<tr data-href="work\.example\.html"[^>]*>(.*?)</tr>',
@@ -694,13 +696,51 @@ def test_reading_list_language_falls_back_to_original_edition(
         assert language_cell is not None
         has_work_edition = 'href="work_edition.example.translation.html"' in row
         assert json.loads(language_cell.group(1)) == (
-            ['English', 'Translation'] if has_work_edition else ['English']
+            ['Translation'] if has_work_edition else []
         )
         assert json.loads(language_cell.group(2)) == {
             'Edition type': ['Translation'] if has_work_edition else [],
-            'Language': ['English'],
+            'Language': [],
         }
-        assert 'English' in language_cell.group(3)
+        assert 'English' not in language_cell.group(3)
+
+        original_language_cell = re.search(
+            r'<td class="fit-content" data-filter-values=\'([^\']*)\'>(.*?)'
+            r'</td>',
+            row,
+            re.DOTALL,
+        )
+        assert original_language_cell is not None
+        assert json.loads(original_language_cell.group(1)) == ['English']
+        assert original_language_cell.group(2).strip() == 'English'
+
+    chart_options = re.search(
+        r'<select id="reading-list-works-chart-dimension">(.*?)</select>',
+        reading_list_page,
+        re.DOTALL,
+    )
+    assert chart_options is not None
+    assert '<option value="edition-type">Edition type</option>' in (
+        chart_options.group(1)
+    )
+    assert (
+        '<option value="original-language">Original language</option>'
+        in chart_options.group(1)
+    )
+    chart_rows = re.findall(
+        r'<tr data-href="work\.example\.html" data-chart-values=\'([^\']+)\'>',
+        table,
+    )
+    assert len(chart_rows) == 2
+    chart_values = [json.loads(row) for row in chart_rows]
+    assert all(values['language'] == ['Unspecified'] for values in chart_values)
+    assert all(
+        values['original-language'] == ['English'] for values in chart_values
+    )
+    assert {tuple(values['edition-type']) for values in chart_values} == {
+        ('Unspecified',),
+        ('Translation',),
+    }
 
 
 def test_books_without_a_publisher_or_imprint_have_no_value_filter_options(
@@ -896,6 +936,12 @@ def test_titled_work_parts_display_titles_in_numeric_order(
     ).read_text(encoding='utf-8')
     assert 'Middle: Chapter 1' in chapter_page
     assert 'Part 1: Chapter 1' not in chapter_page
+    assert 'class="literary-analysis-menu-label">Chapter 1</span>' in (
+        chapter_page
+    )
+    assert 'class="detail-title" id="chapter-title">Middle: Chapter 1</h2>' in (
+        chapter_page
+    )
 
 
 def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
