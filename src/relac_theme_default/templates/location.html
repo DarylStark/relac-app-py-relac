@@ -20,7 +20,7 @@
           <h3 id="detail-title">{{ location.name | e }}</h3>
         </div>
       </div>
-      {% if location.country or location.description %}
+      {% if location.country or location.description or location.latitude is not none %}
       <dl class="detail-metadata">
         {% if location.country %}
         <div class="detail-fact">
@@ -32,6 +32,12 @@
         <div class="detail-fact">
           <dt>Description</dt>
           <dd>{{ location.description | e }}</dd>
+        </div>
+        {% endif %}
+        {% if location.latitude is not none %}
+        <div class="detail-fact">
+          <dt>Coordinates</dt>
+          <dd>{{ location.latitude }}, {{ location.longitude }}</dd>
         </div>
         {% endif %}
       </dl>

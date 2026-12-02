@@ -6,6 +6,7 @@
 {% from "_literary_analysis_menu.html" import literary_analysis_menu %}
 
 {% block content %}
+{% set map_locations = work.setting.location_objs | selectattr("latitude", "ne", none) | list %}
 <div class="content">
   {{ breadcrumbs([
       ("Works", "works.html"),
@@ -14,7 +15,26 @@
   ]) }}
   <div class="literary-analysis-layout">
     {{ literary_analysis_menu(work, active_page) }}
-    {{ literary_analysis_locations_table(work.setting.location_objs) }}
+    <div class="literary-analysis-content">
+      {% if map_locations %}
+      <section class="card locations-map-card" aria-labelledby="locations-map-title">
+        <h2 id="locations-map-title">Location map</h2>
+        <div id="work-locations-map" class="locations-map" role="region" aria-label="Interactive map of locations in {{ work.title | e }}"></div>
+        <script type="application/json" id="work-locations-map-data">[
+          {% for location in map_locations %}
+          {
+            "name": {{ location.name | tojson }},
+            "description": {{ location.description | tojson if location.description is not none else "null" }},
+            "latitude": {{ location.latitude }},
+            "longitude": {{ location.longitude }}
+          }{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]</script>
+        <p class="locations-map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>
+      </section>
+      {% endif %}
+      {{ literary_analysis_locations_table(work.setting.location_objs) }}
+    </div>
   </div>
 </div>
 {% endblock %}

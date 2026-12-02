@@ -382,6 +382,33 @@ def test_character_and_location_detail_breadcrumbs(tmp_path: Path) -> None:
     )
 
 
+def test_work_locations_page_maps_only_locations_with_coordinates(
+    tmp_path: Path,
+) -> None:
+    """Render a map with only locations that include coordinates."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    page = (
+        output / 'literary_analysis_locations.work.john_williams__stoner.html'
+    ).read_text(encoding='utf-8')
+    assert 'id="work-locations-map"' in page
+    assert '"name": "University of Missouri"' in page
+    assert '"description": "A University in Missouri"' in page
+    assert '"latitude": 38.9404' in page
+    assert '"longitude": -92.3277' in page
+    assert '"name": "Missouri"' not in page
+    assert (output / 'static' / 'literary-analysis-locations-map.js').is_file()
+
+    location_page = (output / 'location.university_missouri.html').read_text(
+        encoding='utf-8'
+    )
+    assert '<dt>Coordinates</dt>' in location_page
+    assert '<dd>38.9404, -92.3277</dd>' in location_page
+
+
 def test_character_nicknames_are_rendered_on_work_character_page(
     tmp_path: Path,
 ) -> None:

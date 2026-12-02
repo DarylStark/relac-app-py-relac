@@ -468,9 +468,20 @@ class Location(ResourceBase):
     name: str
     country: str | None = None
     description: str | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     # Relation (real objects)
     work_objs: list[Work] = Field(default_factory=list, exclude=True)
+
+    @model_validator(mode='after')
+    def validate_coordinate_pair(self) -> Location:
+        """Require latitude and longitude to be specified together."""
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError(
+                'latitude and longitude must be specified together'
+            )
+        return self
 
     @override
     def _get_details(self) -> list[str]:

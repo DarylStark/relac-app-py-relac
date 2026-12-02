@@ -11,6 +11,7 @@ from relac.model import (
     ChapterAnalysis,
     Character,
     IsFinishedReadingSessionSpec,
+    Location,
     ReadingChallenge,
     ReadingChallengeState,
     ReadingList,
@@ -50,6 +51,40 @@ def test_character_nicknames_default_to_empty_list() -> None:
     character = Character(id='character.test', name='Test Character')
 
     assert character.nicknames == []
+
+
+def test_location_coordinates_are_optional_and_bounded() -> None:
+    """Accept valid coordinates, including zero, and bound their ranges."""
+    location = Location(
+        name='Origin',
+        latitude=0,
+        longitude=0,
+    )
+
+    assert location.latitude == 0
+    assert location.longitude == 0
+
+    with pytest.raises(ValidationError):
+        Location(name='Invalid latitude', latitude=91, longitude=0)
+    with pytest.raises(ValidationError):
+        Location(name='Invalid longitude', latitude=0, longitude=-181)
+
+
+@pytest.mark.parametrize(
+    ('latitude', 'longitude'),
+    [(1, None), (None, 1)],
+)
+def test_location_coordinates_must_be_a_pair(
+    latitude: float | None,
+    longitude: float | None,
+) -> None:
+    """Require both coordinate values or neither."""
+    with pytest.raises(ValidationError, match='specified together'):
+        Location(
+            name='Incomplete coordinates',
+            latitude=latitude,
+            longitude=longitude,
+        )
 
 
 def test_book_counts_read_abridged_work_edition() -> None:
