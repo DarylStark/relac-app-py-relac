@@ -1669,19 +1669,32 @@ class ReadingListItem(BaseModel):
     """A item in a reading list."""
 
     order: int | None = None
-    work: str
+    work: str | None = None
     work_edition: str | None = None
     note: str | None = None
 
     # Relationships (real objects)
     work_obj: Work | None = Field(default=None, exclude=True)
-    work_edition_obj: Work | None = Field(default=None, exclude=True)
+    work_edition_obj: WorkEdition | None = Field(default=None, exclude=True)
 
     # Resolve definitions
     resolvable_fields: ClassVar[list[ResolvableField]] = [
         ResolvableField('work', 'work_obj', 'one-to-none'),
         ResolvableField('work_edition', 'work_edition_obj', 'one-to-none'),
     ]
+
+    @model_validator(mode='after')
+    def require_work_or_edition(self) -> ReadingListItem:
+        """Require a work or an edition to identify the reading-list item."""
+        if not self.work and not self.work_edition:
+            raise ValueError('Either work or work_edition must be set')
+        return self
+
+    def after_resolve(self) -> None:
+        """Derive the work relationship when only an edition was specified."""
+        if self.work is None and self.work_edition_obj is not None:
+            self.work = self.work_edition_obj.work
+            self.work_obj = self.work_edition_obj.work_obj
 
 
 @register_model('reading_list')

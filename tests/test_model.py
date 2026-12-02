@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from pydantic import ValidationError
 
 from relac.exceptions import DoubleModelNameError
 from relac.model import (
@@ -135,6 +136,18 @@ def test_reading_list_combines_inherited_work_orders() -> None:
         6,
         7,
     ]
+
+
+def test_reading_list_item_requires_work_or_work_edition() -> None:
+    """Require one of the two supported ways to identify the work."""
+    with pytest.raises(ValidationError, match='Either work or work_edition'):
+        ReadingListItem()
+
+    assert ReadingListItem(work='work.test').work == 'work.test'
+    assert (
+        ReadingListItem(work_edition='work_edition.test').work_edition
+        == 'work_edition.test'
+    )
 
 
 def test_reading_list_prunes_finished_and_did_not_finish_items() -> None:
