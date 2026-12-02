@@ -417,6 +417,7 @@
         }
 
         const headers = Array.from(table.tHead.rows[0].cells);
+        const headerLabels = headers.map((header) => header.textContent.trim());
         const tableRows = Array.from(table.tBodies).flatMap((body) => Array.from(body.rows));
         const rows = tableRows.filter((row) => !row.hasAttribute("data-row-detail-for"));
         const rowDetails = new Map(rows.map((row) => [row, []]));
@@ -587,18 +588,96 @@
         resetTableButton.className = "table-settings-reset";
         resetTableButton.textContent = "Reset table";
 
+        const exportCsvButton = document.createElement("button");
+        exportCsvButton.type = "button";
+        exportCsvButton.className = "table-settings-export";
+        exportCsvButton.textContent = "Export as CSV";
+
         const visibilityHeading = document.createElement("p");
         visibilityHeading.className = "table-settings-heading";
         visibilityHeading.textContent = "Visible columns";
 
         const visibilityOptions = document.createElement("div");
         visibilityOptions.className = "table-column-visibility-options";
-        settingsMenu.append(resetTableButton, visibilityHeading, visibilityOptions);
+        settingsMenu.append(
+            resetTableButton,
+            exportCsvButton,
+            visibilityHeading,
+            visibilityOptions,
+        );
         tableToolbar.append(tableCount);
         const settingsHost = table.closest(".table-card")?.querySelector(".table-card-actions")
             ?? tableToolbar;
         settingsHost.append(settingsToggle, settingsMenu);
         (table.closest(".table-scroll") ?? table).before(tableToolbar);
+
+        exportCsvButton.addEventListener("click", () => {
+            const headerCells = Array.from(table.tHead.rows[0].cells);
+            const visibleRows = Array.from(table.tBodies)
+                .flatMap((body) => Array.from(body.rows))
+                .filter((row) => {
+                    return !row.hidden && !row.hasAttribute("data-row-detail-for")
+                        && !row.classList.contains("table-empty-state");
+                });
+            const visibleColumnIndexes = headerCells.flatMap((header, index) => {
+                return header.hidden ? [] : [index];
+            });
+            const getSecondaryCells = (cell) => {
+                return Array.from(cell.children).filter((child) => {
+                    return child.classList.contains("table-secondary-text");
+                });
+            };
+            const columns = visibleColumnIndexes.map((columnIndex) => {
+                const label = rows
+                    .map((row) => row.cells[columnIndex].dataset.csvLabel)
+                    .find(Boolean) || headerLabels[columnIndex];
+                const secondaryLabels = [];
+                rows.forEach((row) => {
+                    getSecondaryCells(row.cells[columnIndex]).forEach((cell, index) => {
+                        secondaryLabels[index] ||= cell.dataset.csvLabel
+                            || `${label} (secondary${index > 0 ? ` ${index + 1}` : ""})`;
+                    });
+                });
+                return { columnIndex, label, secondaryLabels };
+            });
+            const csvRows = [
+                columns.flatMap(({ label, secondaryLabels }) => [
+                    label,
+                    ...secondaryLabels
+                ]),
+                ...visibleRows.map((row) => columns.flatMap((column) => {
+                    const cell = row.cells[column.columnIndex];
+                    const secondaryCells = getSecondaryCells(cell);
+                    const primaryCell = cell.cloneNode(true);
+                    getSecondaryCells(primaryCell).forEach((secondaryCell) => {
+                        secondaryCell.remove();
+                    });
+                    return [
+                        primaryCell.innerText.trim(),
+                        ...column.secondaryLabels.map((_, index) => {
+                            return secondaryCells[index]?.innerText.trim() ?? "";
+                        })
+                    ];
+                }))
+            ];
+            const csv = csvRows
+                .map((values) => values.map((value) => {
+                    return `"${value.replace(/"/g, '""')}"`;
+                }).join(","))
+                .join("\r\n");
+            const downloadUrl = URL.createObjectURL(
+                new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" })
+            );
+            const downloadLink = document.createElement("a");
+            downloadLink.href = downloadUrl;
+            downloadLink.download = `${table.id || "table"}.csv`;
+            document.body.append(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+            settingsMenu.hidden = true;
+            settingsToggle.setAttribute("aria-expanded", "false");
+        });
 
         const getNextVisibleColumnIndex = (columnIndex) => {
             const currentPosition = columnOrder.indexOf(columnIndex);

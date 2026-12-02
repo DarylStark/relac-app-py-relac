@@ -75,10 +75,10 @@
         <pre>{{ order }}</pre>
     </td>
     {% endif %}
-    <td{% if show_work_edition %} data-filter-values='{{ ([work.title] + ([work_edition.title] if work_edition else [])) | tojson }}' data-filter-groups='{{ {"Work": [work.title], "Work Edition": ([work_edition.title] if work_edition else [])} | tojson }}'{% endif %}>
+    <td{% if show_work_edition %} data-csv-label="Work edition title" data-filter-values='{{ ([work.title] + ([work_edition.title] if work_edition else [])) | tojson }}' data-filter-groups='{{ {"Work": [work.title], "Work Edition": ([work_edition.title] if work_edition else [])} | tojson }}'{% endif %}>
         {% if work_edition %}
             {{ entity_link(work_edition, work_edition.title) }}
-            <span class="table-secondary-text">{{ entity_link(work, work.title) }}</span>
+            <span class="table-secondary-text" data-csv-label="Work title">{{ entity_link(work, work.title) }}</span>
         {% else %}
             {{ entity_link(work, work.title) }}
         {% endif %}
@@ -97,10 +97,10 @@
         {% endfor %}
     </td>
     {% if show_work_edition %}
-    <td class="fit-content" data-filter-values='{{ edition_filter_values | tojson }}' data-filter-groups='{{ edition_filter_groups | tojson }}'>
+    <td class="fit-content" data-csv-label="Language" data-filter-values='{{ edition_filter_values | tojson }}' data-filter-groups='{{ edition_filter_groups | tojson }}'>
         {{ edition_language }}
         {% if work_edition %}
-            <span class="table-secondary-text">{{ edition_type }}</span>
+            <span class="table-secondary-text" data-csv-label="Edition type">{{ edition_type }}</span>
         {% endif %}
     </td>
     <td class="fit-content" data-filter-values='{{ ([original_language] if original_language else []) | tojson }}'>{{ original_language }}</td>
