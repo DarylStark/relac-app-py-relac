@@ -645,6 +645,15 @@ class ChapterAnalysisPage:
     @property
     def label(self) -> str:
         """Get the display label for this chapter span."""
+        chapter_label = self.chapter_label
+        if self.part is not None:
+            part_label = self.part_title or f'Part {self.part}'
+            return f'{part_label}: {chapter_label}'
+        return chapter_label
+
+    @property
+    def chapter_label(self) -> str:
+        """Get the chapter span label without its part name."""
         if self.start_number == self.end_number:
             title = next(
                 (entry.title for entry in self.entries if entry.title), None
@@ -656,9 +665,6 @@ class ChapterAnalysisPage:
             )
         else:
             chapter_label = f'Chapters {self.start_number}-{self.end_number}'
-        if self.part is not None:
-            part_label = self.part_title or f'Part {self.part}'
-            return f'{part_label}: {chapter_label}'
         return chapter_label
 
     @property

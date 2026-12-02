@@ -35,12 +35,12 @@
 <li>
   {% if active_page == "literary-analysis-chapter" and current_chapter and current_chapter.page_id == chapter_page.page_id %}
   <span class="is-active" aria-current="page" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter_page.page_id }}">
-    <span class="literary-analysis-menu-label">{{ chapter_page.label }}</span>
+    <span class="literary-analysis-menu-label">{{ chapter_page.chapter_label }}</span>
     {{ content_indicators(chapter_page.has_summary, chapter_page.has_analysis) }}
   </span>
   {% else %}
   <a href="literary_analysis_chapter.{{ work.id }}.{{ chapter_page.page_id }}.html" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter_page.page_id }}">
-    <span class="literary-analysis-menu-label">{{ chapter_page.label }}</span>
+    <span class="literary-analysis-menu-label">{{ chapter_page.chapter_label }}</span>
     {{ content_indicators(chapter_page.has_summary, chapter_page.has_analysis) }}
   </a>
   {% endif %}

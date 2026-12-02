@@ -896,6 +896,12 @@ def test_titled_work_parts_display_titles_in_numeric_order(
     ).read_text(encoding='utf-8')
     assert 'Middle: Chapter 1' in chapter_page
     assert 'Part 1: Chapter 1' not in chapter_page
+    assert 'class="literary-analysis-menu-label">Chapter 1</span>' in (
+        chapter_page
+    )
+    assert 'class="detail-title" id="chapter-title">Middle: Chapter 1</h2>' in (
+        chapter_page
+    )
 
 
 def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
