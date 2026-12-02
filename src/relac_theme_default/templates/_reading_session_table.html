@@ -14,6 +14,7 @@
                     <th scope="col" data-sort-type="date" data-filter-type="date" data-sort-empty="first">Start date</th>
                     <th scope="col" data-sort-type="date" data-filter-type="date">End date</th>
                     <th scope="col">Work edition</th>
+                    <th scope="col">Authors</th>
                     <th scope="col" class="fit-content">Primary genre</th>
                     <th scope="col">Series</th>
                     <th scope="col">Book</th>
@@ -21,7 +22,6 @@
                     <th scope="col" class="fit-content">Work structure</th>
                     <th scope="col" class="fit-content">Work category</th>
                     <th scope="col" class="fit-content">Language / edition type</th>
-                    <th scope="col">Authors</th>
                     <th scope="col" class="center fit-content" data-filter-type="number">Reading days</th>
                     <th scope="col" class="right fit-content">State</th>
                     <th scope="col" class="right fit-content" data-sort-type="number">Work rating</th>
@@ -88,6 +88,13 @@
                                 Unspecified
                             {% endif %}
                         </td>
+                        <td data-filter-values='{{ (reading_session.work_edition_obj.authors if reading_session.work_edition_obj else []) | map(attribute="name") | list | tojson }}'>
+                            {% if reading_session.work_edition_obj %}
+                                {% for author in reading_session.work_edition_obj.authors %}
+                                    {% if not loop.first %}, {% endif %}{{ entity_link(author, author.name) }}
+                                {% endfor %}
+                            {% endif %}
+                        </td>
                         <td class="fit-content" data-filter-values='{{ ([primary_genre] if primary_genre else []) | tojson }}'>{{ primary_genre }}</td>
                         <td data-filter-values='{{ work.series_objs | map(attribute="name") | list | tojson if work else [] }}'>
                             {% if work %}
@@ -113,13 +120,6 @@
                             {% if work_edition %}
                                 {{ edition_language }}
                                 <span class="table-secondary-text">{{ edition_type }}</span>
-                            {% endif %}
-                        </td>
-                        <td data-filter-values='{{ (reading_session.work_edition_obj.authors if reading_session.work_edition_obj else []) | map(attribute="name") | list | tojson }}'>
-                            {% if reading_session.work_edition_obj %}
-                                {% for author in reading_session.work_edition_obj.authors %}
-                                    {% if not loop.first %}, {% endif %}{{ entity_link(author, author.name) }}
-                                {% endfor %}
                             {% endif %}
                         </td>
                         <td class="center fit-content">

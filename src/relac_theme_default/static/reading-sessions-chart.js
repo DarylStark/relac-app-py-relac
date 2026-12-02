@@ -304,11 +304,26 @@
         const backgroundColor = isPie
             ? labels.map((_, index) => pieColors[index % pieColors.length])
             : lineColor;
-        const tooltipLabel = (item) => isBreakdownChart
-            ? `${item.formattedValue} works: ${item.label}`
-            : isCumulative
-                ? `${item.formattedValue} total works read`
-                : `${item.formattedValue} works read`;
+        const tooltipLabel = (item) => {
+            const label = isBreakdownChart
+                ? `${item.formattedValue} works: ${item.label}`
+                : isCumulative
+                    ? `${item.formattedValue} total works read`
+                    : `${item.formattedValue} works read`;
+            if (!isPie) {
+                return label;
+            }
+
+            const values = item.chart.data.datasets[item.datasetIndex].data;
+            const total = values.reduce(
+                (sum, value) => sum + Number(value),
+                0
+            );
+            const percentage = total
+                ? Number(item.raw) / total * 100
+                : 0;
+            return `${label} (${percentage.toFixed(1)}%)`;
+        };
         const handleChartClick = (_event, activeElements) => {
             if (chartType === "line") {
                 return;

@@ -145,9 +145,24 @@
                 ? labels.map((_, index) => pieColors[index % pieColors.length])
                 : lineColor;
             const datasetLabel = comparisonLabel || `Number of ${entityLabel}`;
-            const tooltipLabel = (item) => isComparison
-                ? `${comparisonLabel}: ${item.formattedValue}`
-                : `${item.formattedValue} ${entityLabel}`;
+            const tooltipLabel = (item) => {
+                const label = isComparison
+                    ? `${comparisonLabel}: ${item.formattedValue}`
+                    : `${item.formattedValue} ${entityLabel}`;
+                if (!isPie) {
+                    return label;
+                }
+
+                const values = item.chart.data.datasets[item.datasetIndex].data;
+                const total = values.reduce(
+                    (sum, value) => sum + Number(value),
+                    0
+                );
+                const percentage = total
+                    ? Number(item.raw) / total * 100
+                    : 0;
+                return `${label} (${percentage.toFixed(1)}%)`;
+            };
             const handleChartClick = (_event, activeElements) => {
                 const pointIndex = activeElements[0]?.index;
                 if (pointIndex === undefined) {

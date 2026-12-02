@@ -1202,6 +1202,14 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         in (sessions_page)
     )
     assert '<th scope="col">Medium and format</th>' in sessions_page
+    assert sessions_page.index('<th scope="col">Work edition</th>') < (
+        sessions_page.index('<th scope="col">Authors</th>')
+    )
+    assert sessions_page.index('<th scope="col">Authors</th>') < (
+        sessions_page.index(
+            '<th scope="col" class="fit-content">Primary genre</th>'
+        )
+    )
     assert '<th scope="col" class="fit-content">Work structure</th>' in (
         sessions_page
     )
