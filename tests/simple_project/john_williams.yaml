@@ -26,6 +26,8 @@ location.university_missouri:
   name: University of Missouri
   description: A University in Missouri
   country: US
+  latitude: 38.9404
+  longitude: -92.3277
 
 location.missouri:
   name: Missouri

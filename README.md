@@ -86,3 +86,21 @@ chapters:
 
 Non-overlapping ranges and individual chapters remain separate pages. Existing
 chapter entries without `end_number` continue to work as before.
+
+## Locations and coordinates
+
+Locations can include decimal-degree coordinates. Specify both `latitude` and
+`longitude`; latitude must be between -90 and 90, and longitude between -180
+and 180. Locations without coordinates remain valid.
+
+```yaml
+location.university_missouri:
+  name: University of Missouri
+  country: US
+  latitude: 38.9404
+  longitude: -92.3277
+```
+
+The locations page for a work shows a map with only that work's locations that
+have coordinates. The map uses OpenStreetMap tiles and needs an internet
+connection to display the map imagery.
