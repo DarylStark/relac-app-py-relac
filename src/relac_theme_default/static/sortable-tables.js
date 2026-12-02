@@ -417,7 +417,9 @@
         }
 
         const headers = Array.from(table.tHead.rows[0].cells);
-        const headerLabels = headers.map((header) => header.textContent.trim());
+        const headerLabels = new Map(headers.map((header) => {
+            return [header, header.textContent.trim()];
+        }));
         const tableRows = Array.from(table.tBodies).flatMap((body) => Array.from(body.rows));
         const rows = tableRows.filter((row) => !row.hasAttribute("data-row-detail-for"));
         const rowDetails = new Map(rows.map((row) => [row, []]));
@@ -627,10 +629,14 @@
                     return child.classList.contains("table-secondary-text");
                 });
             };
+            const getCsvText = (element) => {
+                return (element.textContent ?? "").replace(/\s+/g, " ").trim();
+            };
             const columns = visibleColumnIndexes.map((columnIndex) => {
+                const header = headerCells[columnIndex];
                 const label = rows
                     .map((row) => row.cells[columnIndex].dataset.csvLabel)
-                    .find(Boolean) || headerLabels[columnIndex];
+                    .find(Boolean) || headerLabels.get(header);
                 const secondaryLabels = [];
                 rows.forEach((row) => {
                     getSecondaryCells(row.cells[columnIndex]).forEach((cell, index) => {
@@ -638,7 +644,9 @@
                             || `${label} (secondary${index > 0 ? ` ${index + 1}` : ""})`;
                     });
                 });
-                return { columnIndex, label, secondaryLabels };
+                const isDate = header.dataset.sortType === "date"
+                    || header.dataset.filterType === "date";
+                return { columnIndex, label, secondaryLabels, isDate };
             });
             const csvRows = [
                 columns.flatMap(({ label, secondaryLabels }) => [
@@ -652,10 +660,16 @@
                     getSecondaryCells(primaryCell).forEach((secondaryCell) => {
                         secondaryCell.remove();
                     });
+                    const sortValue = cell.dataset.sortValue ?? "";
+                    const value = column.isDate && /^\d{4}-\d{2}-\d{2}$/.test(sortValue)
+                        ? sortValue
+                        : getCsvText(primaryCell);
                     return [
-                        primaryCell.innerText.trim(),
+                        value,
                         ...column.secondaryLabels.map((_, index) => {
-                            return secondaryCells[index]?.innerText.trim() ?? "";
+                            return secondaryCells[index]
+                                ? getCsvText(secondaryCells[index])
+                                : "";
                         })
                     ];
                 }))
