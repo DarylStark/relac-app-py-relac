@@ -23,6 +23,9 @@
                 {% else %}
                     <th scope="col" class="fit-content">Language</th>
                 {% endif %}
+                {% if show_work_edition %}
+                    <th scope="col" class="fit-content">Original language</th>
+                {% endif %}
                 <th scope="col" class="right fit-content" data-sort-type="number">Rating</th>
                 <th scope="col" class="right fit-content">Reading state</th>
                 <th scope="col" class="right fit-content">Availability</th>
@@ -48,17 +51,20 @@
 {% set work_structure = work.work_structure.value if work.work_structure and work.work_structure.value != 'unspecified' else '' %}
 {% set original_edition = work.original_edition %}
 {% set original_language = original_edition.language | language if original_edition and original_edition.language else '' %}
-{% set edition_language = work_edition.language | language if work_edition and work_edition.language else original_language %}
+{% set edition_language = work_edition.language | language if work_edition and work_edition.language else '' %}
 {% set edition_type = work_edition.edition_type.value | enum_label if work_edition else '' %}
 {% set edition_filter_values = ([edition_language] if edition_language else []) + ([edition_type] if edition_type else []) %}
 {% set edition_filter_groups = {"Language": ([edition_language] if edition_language else []), "Edition type": ([edition_type] if edition_type else [])} %}
+{% set chart_language = edition_language if show_work_edition else original_language %}
 {% set chart_values = {
     "authors": work.author_objs | map(attribute="name") | list or ["Unspecified"],
     "structure": [work_structure.replace('-', ' ').capitalize() if work_structure else "Unspecified"],
     "category": [work_type.replace('-', ' ').capitalize() if work_type else "Unspecified"],
     "primary-genre": [work.genre.primary.value.replace('_', '-') | enum_label if work.genre else "Unspecified"],
     "series": work.series_objs | map(attribute="name") | list or ["Unspecified"],
-    "language": [original_language or "Unspecified"],
+    "language": [chart_language or "Unspecified"],
+    "original-language": [original_language or "Unspecified"],
+    "edition-type": [edition_type or "Unspecified"],
     "rating": [work.rating | string if work.rating is not none else "Unrated"],
     "reading-state": [work.reading_state.value | enum_label],
     "availability": [work.availability.value | enum_label]
@@ -97,6 +103,7 @@
             <span class="table-secondary-text">{{ edition_type }}</span>
         {% endif %}
     </td>
+    <td class="fit-content" data-filter-values='{{ ([original_language] if original_language else []) | tojson }}'>{{ original_language }}</td>
     {% else %}
     <td class="fit-content" data-filter-values='{{ ([original_language] if original_language else []) | tojson }}'>{{ original_language }}</td>
     {% endif %}

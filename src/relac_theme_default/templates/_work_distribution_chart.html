@@ -1,6 +1,6 @@
 {% from "_entity_distribution_chart.html" import entity_distribution_chart %}
 
-{% macro work_distribution_chart(table_id="works-table", chart_id="works-chart") %}
+{% macro work_distribution_chart(table_id="works-table", chart_id="works-chart", include_edition_type=false) %}
 {{ entity_distribution_chart(table_id, chart_id, "Works", [
     ("authors", "Authors"),
     ("structure", "Structure"),
@@ -8,6 +8,8 @@
     ("primary-genre", "Primary genre"),
     ("series", "Series"),
     ("language", "Language"),
+    ("original-language", "Original language"),
+] + ([("edition-type", "Edition type")] if include_edition_type else []) + [
     ("rating", "Rating"),
     ("reading-state", "Reading state"),
     ("availability", "Availability"),

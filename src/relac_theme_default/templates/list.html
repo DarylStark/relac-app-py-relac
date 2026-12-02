@@ -51,7 +51,7 @@
       {{ detail_labels(list.label_objs) }}
   </div>
 
-  {{ work_distribution_chart(chart_id="reading-list-works-chart") }}
+  {{ work_distribution_chart(chart_id="reading-list-works-chart", include_edition_type=true) }}
   {{ work_table(list.combined_works, show_order=true, title="Works in this reading list", show_work_edition=true, show_note=true) }}
   {{ detail_links(list.links) }}
 
