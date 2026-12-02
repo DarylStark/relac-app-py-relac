@@ -103,6 +103,23 @@ def test_generates_book_owner_detail_page(tmp_path: Path) -> None:
     assert not cells[-1].strip()
 
 
+def test_generates_browser_settings_page(tmp_path: Path) -> None:
+    """Generate the browser settings page and link to it from the header."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    settings_page = (output / 'settings.html').read_text(encoding='utf-8')
+    index_page = (output / 'index.html').read_text(encoding='utf-8')
+
+    assert 'href="settings.html" aria-label="Settings"' in index_page
+    assert '<h2 id="settings-title">Browser settings</h2>' in settings_page
+    assert 'class="settings-clear-all"' in settings_page
+    assert 'static/settings.js' in settings_page
+    assert (output / 'static' / 'settings.js').is_file()
+
+
 def test_book_page_includes_isbn_details_popup(tmp_path: Path) -> None:
     """Include the book's authors and ISBN-13/ISBN-10 formats in its popup."""
     relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))

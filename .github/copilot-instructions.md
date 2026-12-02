@@ -14,6 +14,8 @@
 - Run Python tools from the repository's `.venv` environment (activate it or
   invoke tools through `.venv/bin/`). Do not assume Node.js is installed in the
   development container.
+- `ruff` is installed globally at `/home/developer/.local/bin/ruff`; invoke it
+  from that path rather than from the virtual environment.
 - Follow the Ruff configuration in `pyproject.toml`: 80-character lines,
   single quotes for inline code, double quotes for docstrings, and Google-style
   docstrings.
@@ -29,8 +31,9 @@
 
 ## Validation
 
-- From the repository root with `.venv` active, run `pytest`, `ruff check .`,
-  `ruff format --check --diff`, and `ty check .` as relevant to the change.
+- From the repository root with `.venv` active, run `pytest` and `ty check .`;
+  invoke `/home/developer/.local/bin/ruff check .` and
+  `/home/developer/.local/bin/ruff format --check --diff` as relevant.
 - Report the checks that were run.
 
 ## Communication

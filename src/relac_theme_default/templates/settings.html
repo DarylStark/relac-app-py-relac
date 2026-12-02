@@ -1,0 +1,18 @@
+{% extends "_base.html" %}
+{% set active_page = "settings" %}
+
+{% block content %}
+    <section class="card settings-card" aria-labelledby="settings-title">
+        <header class="settings-header">
+            <div>
+                <h2 id="settings-title">Browser settings</h2>
+                <p>These preferences are saved in this browser.</p>
+            </div>
+            <button class="settings-clear-all" type="button" disabled>
+                Clear all
+            </button>
+        </header>
+        <p class="settings-status" role="status" aria-live="polite"></p>
+        <ul class="settings-list" aria-label="Saved browser settings"></ul>
+    </section>
+{% endblock %}
