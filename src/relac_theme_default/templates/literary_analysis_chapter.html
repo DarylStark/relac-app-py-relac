@@ -3,25 +3,25 @@
 
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_literary_analysis.html" import literary_analysis_section %}
-{% from "_literary_analysis_menu.html" import chapter_page_label, chapter_navigation_label, literary_analysis_menu %}
+{% from "_literary_analysis_menu.html" import literary_analysis_menu %}
 
 {% block content %}
 <div class="content">
   {{ breadcrumbs([
       ("Works", "works.html"),
       (work.title, work.id ~ ".html"),
-      (chapter_page_label(chapter), none)
+      (chapter_page.label, none)
   ]) }}
   <div class="literary-analysis-layout">
-    {{ literary_analysis_menu(work, active_page, chapter) }}
+    {{ literary_analysis_menu(work, active_page, chapter_page) }}
     <div class="card literary-analysis-card" role="article" aria-labelledby="chapter-title">
       <header class="literary-analysis-header">
         <div>
           <p class="detail-kind">Chapter analysis</p>
-          <h2 class="detail-title" id="chapter-title">{{ chapter_page_label(chapter) }}</h2>
+          <h2 class="detail-title" id="chapter-title">{{ chapter_page.label }}</h2>
         </div>
         <div class="literary-analysis-header-actions">
-          <button class="literary-analysis-read-toggle" type="button" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter.page_id }}" aria-pressed="false">
+          <button class="literary-analysis-read-toggle" type="button" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter_page.page_id }}" aria-pressed="false">
             <span class="literary-analysis-read-toggle-icon" aria-hidden="true"></span>
             <span class="literary-analysis-read-toggle-label">Mark as read</span>
           </button>
@@ -29,18 +29,34 @@
           <button class="literary-analysis-width-toggle" type="button" aria-label="Full-width text" aria-pressed="false" title="Switch to full-width text">Full width</button>
         </div>
       </header>
-      {% if chapter.summary %}
-      {{ literary_analysis_section("chapter-summary", "Summary", chapter.summary) }}
+      {% if chapter_page.summary_entries|length == 1 %}
+      {{ literary_analysis_section("chapter-summary", "Summary", chapter_page.summary_entries[0].summary) }}
+      {% elif chapter_page.summary_entries %}
+      <section id="chapter-summary" class="literary-analysis-section" aria-labelledby="chapter-summary-title">
+        <h3 id="chapter-summary-title">Summary</h3>
+        {% for entry in chapter_page.summary_entries %}
+        <h4>{{ chapter_page.content_label(entry) }}</h4>
+        <div class="literary-analysis-prose">{{ entry.summary | markdown }}</div>
+        {% endfor %}
+      </section>
       {% endif %}
-      {% if chapter.analysis %}
-      {{ literary_analysis_section("chapter-analysis", "Analysis", chapter.analysis) }}
+      {% if chapter_page.analysis_entries|length == 1 %}
+      {{ literary_analysis_section("chapter-analysis", "Analysis", chapter_page.analysis_entries[0].analysis) }}
+      {% elif chapter_page.analysis_entries %}
+      <section id="chapter-analysis" class="literary-analysis-section" aria-labelledby="chapter-analysis-title">
+        <h3 id="chapter-analysis-title">Analysis</h3>
+        {% for entry in chapter_page.analysis_entries %}
+        <h4>{{ chapter_page.content_label(entry) }}</h4>
+        <div class="literary-analysis-prose">{{ entry.analysis | markdown }}</div>
+        {% endfor %}
+      </section>
       {% endif %}
-      {% if not chapter.summary and not chapter.analysis %}
+      {% if not chapter_page.has_summary and not chapter_page.has_analysis %}
       <p class="literary-analysis-empty">No analysis has been written for this chapter yet.</p>
       {% endif %}
       {% set neighbors = namespace(previous=none, next=none) %}
-      {% for item in work.chapters %}
-      {% if item.page_id == chapter.page_id %}
+      {% for item in work.chapter_pages %}
+      {% if item.page_id == chapter_page.page_id %}
       {% if not loop.first %}
       {% set neighbors.previous = loop.previtem %}
       {% endif %}
@@ -51,12 +67,12 @@
       {% endfor %}
       <nav class="detail-actions chapter-navigation" aria-label="Chapter navigation">
         {% if neighbors.previous %}
-        <a class="detail-action" aria-label="Previous chapter: {{ chapter_navigation_label(neighbors.previous, chapter) }}" href="literary_analysis_chapter.{{ work.id }}.{{ neighbors.previous.page_id }}.html"><span aria-hidden="true">&larr;</span> {{ chapter_navigation_label(neighbors.previous, chapter) }}</a>
+      <a class="detail-action" aria-label="Previous chapter: {{ neighbors.previous.label }}" href="literary_analysis_chapter.{{ work.id }}.{{ neighbors.previous.page_id }}.html"><span aria-hidden="true">&larr;</span> {{ neighbors.previous.label }}</a>
         {% else %}
         <span class="detail-action" aria-disabled="true"><span aria-hidden="true">&larr;</span> Previous</span>
         {% endif %}
         {% if neighbors.next %}
-        <a class="detail-action" aria-label="Next chapter: {{ chapter_navigation_label(neighbors.next, chapter) }}" href="literary_analysis_chapter.{{ work.id }}.{{ neighbors.next.page_id }}.html">{{ chapter_navigation_label(neighbors.next, chapter) }} <span aria-hidden="true">&rarr;</span></a>
+        <a class="detail-action" aria-label="Next chapter: {{ neighbors.next.label }}" href="literary_analysis_chapter.{{ work.id }}.{{ neighbors.next.page_id }}.html">{{ neighbors.next.label }} <span aria-hidden="true">&rarr;</span></a>
         {% else %}
         <span class="detail-action" aria-disabled="true">Next <span aria-hidden="true">&rarr;</span></span>
         {% endif %}

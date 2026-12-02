@@ -31,17 +31,17 @@
 </span>
 {% endmacro %}
 
-{% macro chapter_menu_item(work, chapter, active_page, current_chapter) %}
+{% macro chapter_menu_item(work, chapter_page, active_page, current_chapter) %}
 <li>
-  {% if active_page == "literary-analysis-chapter" and current_chapter and current_chapter.page_id == chapter.page_id %}
-  <span class="is-active" aria-current="page" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter.page_id }}">
-    <span class="literary-analysis-menu-label">{{ chapter_label(chapter) }}</span>
-    {{ content_indicators(chapter.summary, chapter.analysis) }}
+  {% if active_page == "literary-analysis-chapter" and current_chapter and current_chapter.page_id == chapter_page.page_id %}
+  <span class="is-active" aria-current="page" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter_page.page_id }}">
+    <span class="literary-analysis-menu-label">{{ chapter_page.label }}</span>
+    {{ content_indicators(chapter_page.has_summary, chapter_page.has_analysis) }}
   </span>
   {% else %}
-  <a href="literary_analysis_chapter.{{ work.id }}.{{ chapter.page_id }}.html" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter.page_id }}">
-    <span class="literary-analysis-menu-label">{{ chapter_label(chapter) }}</span>
-    {{ content_indicators(chapter.summary, chapter.analysis) }}
+  <a href="literary_analysis_chapter.{{ work.id }}.{{ chapter_page.page_id }}.html" data-read-page-key="work:{{ work.id }}:chapter:{{ chapter_page.page_id }}">
+    <span class="literary-analysis-menu-label">{{ chapter_page.label }}</span>
+    {{ content_indicators(chapter_page.has_summary, chapter_page.has_analysis) }}
   </a>
   {% endif %}
 </li>
@@ -53,7 +53,7 @@
 {% elif active_page == "literary-analysis" %}
 {% set current_page_label = "Work Analysis" %}
 {% elif active_page == "literary-analysis-chapter" %}
-{% set current_page_label = chapter_label(current_chapter) if current_chapter else "Chapters" %}
+{% set current_page_label = current_chapter.label if current_chapter else "Chapters" %}
 {% elif active_page == "literary-analysis-locations" %}
 {% set current_page_label = "Locations" %}
 {% elif active_page == "literary-analysis-characters" %}
@@ -105,25 +105,25 @@
           >Chapters</summary>
           <ul class="literary-analysis-submenu">
             {% set part_numbers = [] %}
-            {% for chapter in work.chapters %}
-            {% if chapter.part is not none and chapter.part not in part_numbers %}
-            {% set _ = part_numbers.append(chapter.part) %}
+            {% for chapter_page in work.chapter_pages %}
+            {% if chapter_page.part is not none and chapter_page.part not in part_numbers %}
+            {% set _ = part_numbers.append(chapter_page.part) %}
             {% endif %}
             {% endfor %}
-            {% for chapter in work.chapters if chapter.part is none %}
-            {{ chapter_menu_item(work, chapter, active_page, current_chapter) }}
+            {% for chapter_page in work.chapter_pages if chapter_page.part is none %}
+            {{ chapter_menu_item(work, chapter_page, active_page, current_chapter) }}
             {% endfor %}
-            {% for part in part_numbers %}
+            {% for part in part_numbers|sort %}
             <li class="literary-analysis-menu-group">
               <details {% if active_page == "literary-analysis-chapter" and current_chapter and current_chapter.part == part %}open{% endif %}>
                 <summary
-                  data-read-group-label="Part {{ part }}"
-                  data-read-group-complete-label="All chapters in Part {{ part }} read"
-                  data-read-group-incomplete-label="Not all chapters in Part {{ part }} read"
-                >Part {{ part }}</summary>
+                  data-read-group-label="{{ work.get_part_label(part) }}"
+                  data-read-group-complete-label="All chapters in {{ work.get_part_label(part) }} read"
+                  data-read-group-incomplete-label="Not all chapters in {{ work.get_part_label(part) }} read"
+                >{{ work.get_part_label(part) }}</summary>
                 <ul class="literary-analysis-submenu">
-                  {% for chapter in work.chapters if chapter.part == part %}
-                  {{ chapter_menu_item(work, chapter, active_page, current_chapter) }}
+                  {% for chapter_page in work.chapter_pages if chapter_page.part == part %}
+                  {{ chapter_menu_item(work, chapter_page, active_page, current_chapter) }}
                   {% endfor %}
                 </ul>
               </details>

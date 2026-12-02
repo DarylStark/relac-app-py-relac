@@ -24,6 +24,7 @@ from relac.model import (
     Owner,
     OwnerType,
     ReadingList,
+    ReadingListItem,
     RelacConfig,
     ResolvableField,
     ResourceAvailability,
@@ -152,6 +153,32 @@ def test_resolving_inherited_reading_lists() -> None:
     db.resolve_all()
 
     assert inheriting.inherit_objs == [inherited]
+
+
+def test_reading_list_item_derives_work_from_resolved_edition() -> None:
+    """Resolve the work from an edition when a reading-list item omits it."""
+    db = Database()
+    work = Work(id='work.test', title='Test Work', authors=[])
+    edition = WorkEdition(
+        id='work_edition.test',
+        title='Test Edition',
+        work='work.test',
+    )
+    item = ReadingListItem(work_edition='work_edition.test')
+    reading_list = ReadingList(
+        id='reading_list.test',
+        name='Test list',
+        works=[item],
+    )
+    db.add_object('work.test', work)
+    db.add_object('work_edition.test', edition)
+    db.add_object('reading_list.test', reading_list)
+
+    db.resolve_all()
+
+    assert item.work == 'work.test'
+    assert item.work_obj is work
+    assert item.work_edition_obj is edition
 
 
 def test_resolving_nested_work_character_relationships() -> None:

@@ -38,3 +38,51 @@ without additional details. `loaned_to` is an owner ID and resolves to its
 owner object when the database is resolved. For backwards compatibility, the
 former `loaned_to`, `loaned_on`, and `due_date` fields are read as one active
 loan.
+
+## Chapter summaries and analysis
+
+Chapter entries can still contain a summary and analysis for one chapter.
+To cover several consecutive chapters, add `end_number`; it is inclusive.
+If the work is divided into parts, set `part` on each entry in the range.
+You can define part titles on the work; chapter entries continue to refer to
+the part by its number. Parts and their chapter pages are ordered numerically,
+and a defined title replaces the visible "Part N" label.
+
+```yaml
+parts:
+  - number: 1
+    title: "The Early Years"
+
+chapters:
+  - number: 1
+    part: 1
+    summary: "Summary for chapter 1."
+  - number: 2
+    part: 1
+    summary: "Summary for chapter 2."
+  - number: 1
+    end_number: 17
+    part: 1
+    analysis: "[file:anna_karenina_chapters_1-17_analysis.md]"
+```
+
+Entries whose chapter ranges overlap are combined onto one webpage. In the
+example above, the page for Part 1, chapters 1-17 contains the two summaries
+and the analysis. You can also put a range summary and range analysis in
+separate entries; they will appear together when their ranges match or
+overlap:
+
+```yaml
+chapters:
+  - number: 1
+    end_number: 17
+    part: 1
+    summary: "[file:anna_karenina_chapters_1-17_summary.md]"
+  - number: 1
+    end_number: 17
+    part: 1
+    analysis: "[file:anna_karenina_chapters_1-17_analysis.md]"
+```
+
+Non-overlapping ranges and individual chapters remain separate pages. Existing
+chapter entries without `end_number` continue to work as before.

@@ -3,10 +3,12 @@
 from datetime import date
 
 import pytest
+from pydantic import ValidationError
 
 from relac.exceptions import DoubleModelNameError
 from relac.model import (
     Book,
+    ChapterAnalysis,
     Character,
     IsFinishedReadingSessionSpec,
     ReadingChallenge,
@@ -22,6 +24,25 @@ from relac.model import (
     WorkEditionType,
     register_model,
 )
+
+
+def test_chapter_analysis_rejects_reversed_range() -> None:
+    """A chapter range must end at or after its first chapter."""
+    with pytest.raises(ValidationError, match='end_number'):
+        ChapterAnalysis(number=17, end_number=1)
+
+
+def test_work_part_titles_resolve_from_part_numbers() -> None:
+    """Keep the numeric part identifier while providing a display title."""
+    work = Work(
+        title='Test Work',
+        authors=[],
+        parts=[{'number': 1, 'title': 'The Beginning'}],
+    )
+
+    assert work.get_part_title(1) == 'The Beginning'
+    assert work.get_part_label(1) == 'The Beginning'
+    assert work.get_part_label(2) == 'Part 2'
 
 
 def test_character_nicknames_default_to_empty_list() -> None:
@@ -135,6 +156,18 @@ def test_reading_list_combines_inherited_work_orders() -> None:
         6,
         7,
     ]
+
+
+def test_reading_list_item_requires_work_or_work_edition() -> None:
+    """Require one of the two supported ways to identify the work."""
+    with pytest.raises(ValidationError, match='Either work or work_edition'):
+        ReadingListItem()
+
+    assert ReadingListItem(work='work.test').work == 'work.test'
+    assert (
+        ReadingListItem(work_edition='work_edition.test').work_edition
+        == 'work_edition.test'
+    )
 
 
 def test_reading_list_prunes_finished_and_did_not_finish_items() -> None:
@@ -328,10 +361,8 @@ def test_reading_challenge_estimate_requires_two_dated_finished_sessions() -> (
     assert challenge.get_estimate_finish_time(reading_sessions) is None
 
 
-def test_reading_challenge_estimate_is_unavailable_when_closed_or_reached() -> (
-    None
-):
-    """Do not estimate challenges that are closed or already reached."""
+def test_reading_challenge_estimate_is_unavailable_when_closed() -> None:
+    """Do not estimate a closed challenge that has not been reached."""
     sessions = {
         f'session.{index}': ReadingSession(
             work_edition=f'edition.{index}',
@@ -345,25 +376,47 @@ def test_reading_challenge_estimate_is_unavailable_when_closed_or_reached() -> (
                 work=f'work.{index}',
             ),
         )
-        for index in (1, 3)
+        for index in (1, 3, 5)
     }
     closed_challenge = ReadingChallenge(
         name='Closed challenge',
         spec='reading_session_is_finished.test',
-        goal=3,
+        goal=4,
         state=ReadingChallengeState.CLOSED,
         spec_obj=IsFinishedReadingSessionSpec(),
     )
-    reached_challenge = ReadingChallenge(
+
+    assert closed_challenge.get_estimate_finish_time(sessions) is None
+
+
+def test_reading_challenge_returns_finish_date_when_reached() -> None:
+    """Return the goal-th finished session date, not the latest session date."""
+    challenge = ReadingChallenge(
         name='Reached challenge',
         spec='reading_session_is_finished.test',
         goal=2,
         state=ReadingChallengeState.IN_PROGRESS,
         spec_obj=IsFinishedReadingSessionSpec(),
     )
+    reading_sessions = {
+        f'session.{index}': ReadingSession(
+            work_edition=f'edition.{index}',
+            book='book.test',
+            state=ReadingState.FINISHED,
+            startdate=date(2026, 1, index),
+            enddate=date(2026, 1, index + 1),
+            work_edition_obj=WorkEdition(
+                id=f'edition.{index}',
+                title=f'Work {index}',
+                work=f'work.{index}',
+            ),
+        )
+        for index in (5, 1, 3)
+    }
 
-    assert closed_challenge.get_estimate_finish_time(sessions) is None
-    assert reached_challenge.get_estimate_finish_time(sessions) is None
+    assert challenge.get_estimate_finish_time(reading_sessions) == date(
+        2026, 1, 4
+    )
 
 
 def test_register_model_with_double_model() -> None:

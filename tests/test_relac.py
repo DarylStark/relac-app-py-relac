@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+from relac.model import ChapterAnalysis, Work, WorkPart
 from relac.relac import Relac
 from relac.yaml_repo_loader import YamlRepoLoader
 
@@ -200,6 +201,7 @@ def test_contributor_series_and_reading_list_detail_pages_include_works_charts(
         'category',
         'primary-genre',
         'series',
+        'language',
         'rating',
         'reading-state',
         'availability',
@@ -622,6 +624,85 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
 
 
+def test_reading_list_language_falls_back_to_original_edition(
+    tmp_path: Path,
+) -> None:
+    """Use the work language when a listed edition has no language."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'library.yml').write_text(
+        'relac:\n'
+        '  title: Test Library\n'
+        'contributor.author:\n'
+        '  name: Example Author\n'
+        'work.example:\n'
+        '  title: Example Work\n'
+        '  authors:\n'
+        '    - contributor.author\n'
+        'work_edition.example.original:\n'
+        '  title: Example Work\n'
+        '  work: work.example\n'
+        '  edition_type: original\n'
+        '  language: en\n'
+        'work_edition.example.translation:\n'
+        '  title: Example Translation\n'
+        '  work: work.example\n'
+        '  edition_type: translation\n'
+        'reading_list.example:\n'
+        '  name: Example List\n'
+        '  works:\n'
+        '    - order: 1\n'
+        '      work: work.example\n'
+        '    - order: 2\n'
+        '      work: work.example\n'
+        '      work_edition: work_edition.example.translation\n',
+        encoding='utf-8',
+    )
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    reading_list_page = (output / 'reading_list.example.html').read_text(
+        encoding='utf-8'
+    )
+    table_match = re.search(
+        r'<table id="works-table".*?</table>',
+        reading_list_page,
+        re.DOTALL,
+    )
+    assert table_match is not None
+    table = table_match.group()
+    table_header = re.search(r'<thead>(.*?)</thead>', table, re.DOTALL)
+    assert table_header is not None
+    assert table_header.group(1).count('>Language / edition type</th>') == 1
+    assert '>Language</th>' not in table_header.group(1)
+
+    rows = re.findall(
+        r'<tr data-href="work\.example\.html"[^>]*>(.*?)</tr>',
+        table,
+        re.DOTALL,
+    )
+    assert len(rows) == 2
+    for row in rows:
+        language_cell = re.search(
+            r'<td class="fit-content" data-filter-values=\'([^\']*)\' '
+            r'data-filter-groups=\'([^\']*)\'>(.*?)</td>',
+            row,
+            re.DOTALL,
+        )
+        assert language_cell is not None
+        has_work_edition = 'href="work_edition.example.translation.html"' in row
+        assert json.loads(language_cell.group(1)) == (
+            ['English', 'Translation'] if has_work_edition else ['English']
+        )
+        assert json.loads(language_cell.group(2)) == {
+            'Edition type': ['Translation'] if has_work_edition else [],
+            'Language': ['English'],
+        }
+        assert 'English' in language_cell.group(3)
+
+
 def test_books_without_a_publisher_or_imprint_have_no_value_filter_options(
     tmp_path: Path,
 ) -> None:
@@ -712,6 +793,111 @@ def test_generated_analysis_pages_have_read_status_controls(
     assert 'data-read-group-label="Part 1"' in chapter_page
 
 
+def test_generated_chapter_pages_combine_overlapping_ranges(
+    tmp_path: Path,
+) -> None:
+    """Render chapter-level and range-level content on shared pages."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    work = next(
+        work
+        for work in relac.database.get_all_values(Work)
+        if work.id == 'work.john_williams__stoner'
+    )
+    work.chapters = [
+        *[
+            ChapterAnalysis(
+                number=number,
+                part=1,
+                summary=f'Summary for chapter {number}.',
+            )
+            for number in range(1, 18)
+        ],
+        ChapterAnalysis(
+            number=1,
+            end_number=17,
+            part=1,
+            analysis='Analysis for chapters 1-17.',
+        ),
+        ChapterAnalysis(
+            number=18,
+            end_number=20,
+            part=1,
+            summary='Summary for chapters 18-20.',
+        ),
+        ChapterAnalysis(
+            number=18,
+            end_number=20,
+            part=1,
+            analysis='Analysis for chapters 18-20.',
+        ),
+    ]
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    first_page = output / (
+        'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapters-1-17.html'
+    )
+    first_page_content = first_page.read_text(encoding='utf-8')
+    assert 'Part 1: Chapters 1-17' in first_page_content
+    assert 'Summary for chapter 1.' in first_page_content
+    assert 'Summary for chapter 17.' in first_page_content
+    assert 'Analysis for chapters 1-17.' in first_page_content
+    assert not (
+        output / 'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapter-1.html'
+    ).exists()
+
+    matching_range_page = output / (
+        'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapters-18-20.html'
+    )
+    matching_range_content = matching_range_page.read_text(encoding='utf-8')
+    assert 'Summary for chapters 18-20.' in matching_range_content
+    assert 'Analysis for chapters 18-20.' in matching_range_content
+
+
+def test_titled_work_parts_display_titles_in_numeric_order(
+    tmp_path: Path,
+) -> None:
+    """Replace visible part numbers with titles without sorting by title."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    work = next(
+        work
+        for work in relac.database.get_all_values(Work)
+        if work.id == 'work.john_williams__stoner'
+    )
+    work.parts = [
+        WorkPart(number=10, title='Zeta'),
+        WorkPart(number=2, title='Alpha'),
+        WorkPart(number=1, title='Middle'),
+    ]
+    work.chapters = [
+        ChapterAnalysis(number=1, part=10, summary='Part ten.'),
+        ChapterAnalysis(number=1, part=2, summary='Part two.'),
+        ChapterAnalysis(number=1, part=1, summary='Part one.'),
+    ]
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    work_page = (output / f'{work.id}.html').read_text(encoding='utf-8')
+    part_title_positions = [
+        work_page.index(f'>{title}</summary>')
+        for title in ('Middle', 'Alpha', 'Zeta')
+    ]
+    assert part_title_positions == sorted(part_title_positions)
+    for part_number in (1, 2, 10):
+        assert f'>Part {part_number}</summary>' not in work_page
+
+    chapter_page = (
+        output / f'literary_analysis_chapter.{work.id}.part-1.chapter-1.html'
+    ).read_text(encoding='utf-8')
+    assert 'Middle: Chapter 1' in chapter_page
+    assert 'Part 1: Chapter 1' not in chapter_page
+
+
 def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     tmp_path: Path,
 ) -> None:
@@ -767,6 +953,10 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert (
         '<th scope="col" class="fit-content">Language / edition type</th>'
         in dashboard_list.group()
+    )
+    assert (
+        '<th scope="col" class="fit-content">Language</th>'
+        not in dashboard_list.group()
     )
     assert '<th scope="col">Note</th>' in dashboard_list.group()
     reading_list_page = (
@@ -945,6 +1135,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
                 'category',
                 'primary-genre',
                 'series',
+                'language',
                 'rating',
                 'reading-state',
                 'availability',
@@ -1113,6 +1304,21 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
             set(dimensions).issubset(json.loads(values))
             for values, _ in row_matches
         )
+        if page_name == 'works.html':
+            assert (
+                '<th scope="col" class="fit-content">Language</th>'
+                in table_header.group(1)
+            )
+            stoner_row = next(
+                (values, row)
+                for values, row in row_matches
+                if 'href="work.john_williams__stoner.html"' in row
+            )
+            assert json.loads(stoner_row[0])['language'] == ['English']
+            assert (
+                '<td class="fit-content" data-filter-values=\'["English"]\'>'
+                'English</td>'
+            ) in stoner_row[1]
         if page_name == 'books.html':
             assert table.count('data-chart-qualifier=') == len(row_matches)
 
@@ -1202,6 +1408,14 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         in (sessions_page)
     )
     assert '<th scope="col">Medium and format</th>' in sessions_page
+    assert sessions_page.index('<th scope="col">Work edition</th>') < (
+        sessions_page.index('<th scope="col">Authors</th>')
+    )
+    assert sessions_page.index('<th scope="col">Authors</th>') < (
+        sessions_page.index(
+            '<th scope="col" class="fit-content">Primary genre</th>'
+        )
+    )
     assert '<th scope="col" class="fit-content">Work structure</th>' in (
         sessions_page
     )
@@ -1305,6 +1519,11 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         'class="availability-badge reading-challenge-state '
         'reading-challenge-state--in-progress">In progress</span>'
     ) in challenge_page
+    assert re.search(
+        r'<dt>Finished</dt>\s*<dd>\s*'
+        r'<time datetime="2026-10-01" data-local-date>2026-10-01</time>',
+        challenge_page,
+    )
     assert 'static/reading-sessions-chart.js' in challenge_page
     assert 'static/entity-distribution-chart.js' not in challenge_page
     assert 'id="challenge-reading-sessions-chart"' in challenge_page
