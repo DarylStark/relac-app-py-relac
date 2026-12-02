@@ -25,6 +25,16 @@
           <dd>{{ entity_link(book_owner.owner_obj, book_owner.owner_obj.name) }}</dd>
         </div>
         <div class="detail-fact">
+          <dt>Location</dt>
+          <dd>
+            {% if book_owner.location_obj %}
+              <a href="{{ book_owner.location_obj.id | e }}.html">{{ book_owner.location_obj.name | e }}</a>
+            {% else %}
+              Unspecified
+            {% endif %}
+          </dd>
+        </div>
+        <div class="detail-fact">
           <dt>Owned since</dt>
           <dd>{{ book_owner.since if book_owner.since else "Unspecified" }}</dd>
         </div>

@@ -15,6 +15,8 @@
         {% set page_title = ("Label: " ~ label.name) if label is defined else "Labels" %}
     {% elif active_page == "books" %}
         {% set page_title = ("Book: " ~ book.title) if book is defined else "Books" %}
+    {% elif active_page == "book-locations" %}
+        {% set page_title = ("Book location: " ~ book_location.name) if book_location is defined else "Book locations" %}
     {% elif active_page == "collections" %}
         {% set page_title = ("Collection: " ~ collection.name) if collection is defined else "Collections" %}
     {% elif active_page == "owners" %}
@@ -109,11 +111,12 @@
                     <a href="reading-challenges.html" {% if active_page == "reading-challenges" %}class="active" aria-current="page"{% endif %}>Reading challenges</a>
                 </div>
                 {% endif %}
-                <a href="books.html" {% if active_page in ["books", "owners", "collections"] %}class="active"{% if active_page == "books" %} aria-current="page"{% endif %}{% endif %}>Books</a>
-                {% if active_page in ["books", "owners", "collections"] %}
+                <a href="books.html" {% if active_page in ["books", "book-locations", "owners", "collections"] %}class="active"{% if active_page in ["books", "book-locations"] %} aria-current="page"{% endif %}{% endif %}>Books</a>
+                {% if active_page in ["books", "book-locations", "owners", "collections"] %}
                 <div class="nav-submenu" role="group" aria-label="Books">
                     <a href="owners.html" {% if active_page == "owners" %}class="active" aria-current="page"{% endif %}>Owners</a>
                     <a href="collections.html" {% if active_page == "collections" %}class="active" aria-current="page"{% endif %}>Collections</a>
+                    <a href="book-locations.html" {% if active_page == "book-locations" %}class="active" aria-current="page"{% endif %}>Book locations</a>
                 </div>
                 {% endif %}
                 <a href="labels.html" {% if active_page == "labels" %}class="active" aria-current="page"{% endif %}>Labels</a>

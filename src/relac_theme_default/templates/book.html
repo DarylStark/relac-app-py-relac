@@ -197,6 +197,7 @@
           <thead>
             <tr>
               <th scope="col">Owner</th>
+              <th scope="col">Location</th>
               <th scope="col">Since</th>
               <th scope="col">Loaned to</th>
               <th scope="col">Link</th>
@@ -210,6 +211,13 @@
                     {{ entity_link(book_owner.owner_obj, book_owner.owner_obj.name) }}
                   {% else %}
                     {{ book_owner.owner }}
+                  {% endif %}
+                </td>
+                <td>
+                  {% if book_owner.location_obj %}
+                    <a href="{{ book_owner.location_obj.id | e }}.html">{{ book_owner.location_obj.name | e }}</a>
+                  {% else %}
+                    Unspecified
                   {% endif %}
                 </td>
                 <td>{{ book_owner.since if book_owner.since else "Unspecified" }}</td>

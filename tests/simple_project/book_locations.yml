@@ -1,0 +1,19 @@
+book_location.home_bookshelf:
+  name: Home bookshelf
+  location_type: physical
+  address: Living room, second shelf
+
+book_location.ebook_library:
+  name: Ebook library
+  location_type: ebook
+  path: ~/Books/ebooks
+
+book_location.audiobook_library:
+  name: Audiobook library
+  location_type: audiobook
+  path: ~/Books/audiobooks
+
+book_location.web_library:
+  name: Online library
+  location_type: web
+  url: https://example.com/library
