@@ -604,7 +604,8 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
         'Works read</th>'
     ) in books_page
     medium_format_cell = re.search(
-        r'<td data-sort-value="ebook" data-filter-values=\'([^\']*)\' '
+        r'<td data-csv-label="Medium" data-sort-value="ebook" '
+        r'data-filter-values=\'([^\']*)\' '
         r'data-filter-groups=\'([^\']*)\'>',
         books_page,
     )
@@ -617,7 +618,10 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
         'Format': ['ePub (DRM)'],
         'Medium': ['eBook'],
     }
-    assert '<span class="table-secondary-text">ePub (DRM)</span>' in books_page
+    assert (
+        '<span class="table-secondary-text" data-csv-label="Format">'
+        'ePub (DRM)</span>'
+    ) in books_page
     language_cell = re.search(
         r"""<td class="right fit-content" """
         r"""data-filter-values='([^']*)'>(.*?)</td>""",
@@ -705,7 +709,8 @@ def test_reading_list_separates_edition_and_original_languages(
     assert len(rows) == 2
     for row in rows:
         language_cell = re.search(
-            r'<td class="fit-content" data-filter-values=\'([^\']*)\' '
+            r'<td class="fit-content" data-csv-label="Language" '
+            r'data-filter-values=\'([^\']*)\' '
             r'data-filter-groups=\'([^\']*)\'>(.*?)</td>',
             row,
             re.DOTALL,
@@ -1033,7 +1038,8 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert '<dd>No</dd>' in reading_list_page
     assert re.search(
         r'<a href="work_edition\.john_williams__stoner__original\.html">'
-        r'Stoner</a>\s*<span class="table-secondary-text">'
+        r'Stoner</a>\s*<span class="table-secondary-text" '
+        r'data-csv-label="Work title">'
         r'<a href="work\.john_williams__stoner\.html">Stoner</a></span>',
         reading_list_page,
     )
@@ -1060,11 +1066,13 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         re.DOTALL,
     )
     assert re.search(
-        r'<td class="fit-content" data-filter-values=\'\["English", "Or'
+        r'<td class="fit-content" data-csv-label="Language" '
+        r'data-filter-values=\'\["English", "Or'
         r'iginal"\]\' '
         r'data-filter-groups=\'\{"Edition type": \["Original"\], '
         r'"Language": \["English"\]\}\'>\s*English\s*'
-        r'<span class="table-secondary-text">Original</span>\s*</td>',
+        r'<span class="table-secondary-text" '
+        r'data-csv-label="Edition type">Original</span>\s*</td>',
         reading_list_page,
     )
     assert (
@@ -1110,7 +1118,8 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert '"Work Edition": []' in butchers_crossing_row.group(1)
     assert (
         re.search(
-            r'<td class="fit-content" data-filter-values=\'\[\]\' '
+            r'<td class="fit-content" data-csv-label="Language" '
+            r'data-filter-values=\'\[\]\' '
             r'data-filter-groups=\'\{"Edition '
             r'type": \[\], "Language": \[\]\}\'>'
             r'\s*</td>',
@@ -1505,11 +1514,12 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         '<th scope="col" class="fit-content">Language / edition type</th>'
     )
     assert re.search(
-        r'<td class="fit-content" '
+        r'<td class="fit-content" data-csv-label="Language" '
         r'data-filter-values=\'\["English", "Original"\]'
         r'\' data-filter-groups=\'\{"Edition type": \["Original"\], '
         r'"Language": \["English"\]\}\'>\s*English\s*'
-        r'<span class="table-secondary-text">Original</span>\s*</td>',
+        r'<span class="table-secondary-text" '
+        r'data-csv-label="Edition type">Original</span>\s*</td>',
         sessions_page,
     )
     assert (
@@ -1542,7 +1552,8 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert stoner_row.rindex(
         '<td class="fit-content" data-filter-values=\'["Literary fiction"]\'>'
     ) < stoner_row.index(
-        '<td class="fit-content" data-filter-values=\'["English", "Original"]\''
+        '<td class="fit-content" data-csv-label="Language" '
+        'data-filter-values=\'["English", "Original"]\''
     )
     assert (
         stoner_row.count(

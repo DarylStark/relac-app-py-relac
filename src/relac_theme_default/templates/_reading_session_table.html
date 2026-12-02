@@ -110,16 +110,16 @@
                                 Unspecified
                             {% endif %}
                         </td>
-                        <td data-sort-value="{{ book_medium }}" data-filter-values='{{ medium_values | tojson }}' data-filter-groups='{{ medium_filter_groups | tojson }}'>
+                        <td data-csv-label="Medium" data-sort-value="{{ book_medium }}" data-filter-values='{{ medium_values | tojson }}' data-filter-groups='{{ medium_filter_groups | tojson }}'>
                             {{ book_medium_label }}
-                            <span class="table-secondary-text">{{ book_format_label }}</span>
+                            <span class="table-secondary-text" data-csv-label="Format">{{ book_format_label }}</span>
                         </td>
                         <td class="fit-content" data-filter-values='{{ [work_structure] | tojson }}'>{{ work_structure }}</td>
                         <td class="fit-content" data-filter-values='{{ [work_category] | tojson }}'>{{ work_category }}</td>
-                        <td class="fit-content" data-filter-values='{{ edition_filter_values | tojson }}' data-filter-groups='{{ edition_filter_groups | tojson }}'>
+                        <td class="fit-content" data-csv-label="Language" data-filter-values='{{ edition_filter_values | tojson }}' data-filter-groups='{{ edition_filter_groups | tojson }}'>
                             {% if work_edition %}
                                 {{ edition_language }}
-                                <span class="table-secondary-text">{{ edition_type }}</span>
+                                <span class="table-secondary-text" data-csv-label="Edition type">{{ edition_type }}</span>
                             {% endif %}
                         </td>
                         <td class="center fit-content">
