@@ -1413,6 +1413,11 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         'class="availability-badge reading-challenge-state '
         'reading-challenge-state--in-progress">In progress</span>'
     ) in challenge_page
+    assert re.search(
+        r'<dt>Finished</dt>\s*<dd>\s*'
+        r'<time datetime="2026-10-01" data-local-date>2026-10-01</time>',
+        challenge_page,
+    )
     assert 'static/reading-sessions-chart.js' in challenge_page
     assert 'static/entity-distribution-chart.js' not in challenge_page
     assert 'id="challenge-reading-sessions-chart"' in challenge_page

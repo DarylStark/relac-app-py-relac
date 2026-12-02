@@ -341,10 +341,8 @@ def test_reading_challenge_estimate_requires_two_dated_finished_sessions() -> (
     assert challenge.get_estimate_finish_time(reading_sessions) is None
 
 
-def test_reading_challenge_estimate_is_unavailable_when_closed_or_reached() -> (
-    None
-):
-    """Do not estimate challenges that are closed or already reached."""
+def test_reading_challenge_estimate_is_unavailable_when_closed() -> None:
+    """Do not estimate a closed challenge that has not been reached."""
     sessions = {
         f'session.{index}': ReadingSession(
             work_edition=f'edition.{index}',
@@ -358,25 +356,47 @@ def test_reading_challenge_estimate_is_unavailable_when_closed_or_reached() -> (
                 work=f'work.{index}',
             ),
         )
-        for index in (1, 3)
+        for index in (1, 3, 5)
     }
     closed_challenge = ReadingChallenge(
         name='Closed challenge',
         spec='reading_session_is_finished.test',
-        goal=3,
+        goal=4,
         state=ReadingChallengeState.CLOSED,
         spec_obj=IsFinishedReadingSessionSpec(),
     )
-    reached_challenge = ReadingChallenge(
+
+    assert closed_challenge.get_estimate_finish_time(sessions) is None
+
+
+def test_reading_challenge_returns_finish_date_when_reached() -> None:
+    """Return the goal-th finished session date, not the latest session date."""
+    challenge = ReadingChallenge(
         name='Reached challenge',
         spec='reading_session_is_finished.test',
         goal=2,
         state=ReadingChallengeState.IN_PROGRESS,
         spec_obj=IsFinishedReadingSessionSpec(),
     )
+    reading_sessions = {
+        f'session.{index}': ReadingSession(
+            work_edition=f'edition.{index}',
+            book='book.test',
+            state=ReadingState.FINISHED,
+            startdate=date(2026, 1, index),
+            enddate=date(2026, 1, index + 1),
+            work_edition_obj=WorkEdition(
+                id=f'edition.{index}',
+                title=f'Work {index}',
+                work=f'work.{index}',
+            ),
+        )
+        for index in (5, 1, 3)
+    }
 
-    assert closed_challenge.get_estimate_finish_time(sessions) is None
-    assert reached_challenge.get_estimate_finish_time(sessions) is None
+    assert challenge.get_estimate_finish_time(reading_sessions) == date(
+        2026, 1, 4
+    )
 
 
 def test_register_model_with_double_model() -> None:

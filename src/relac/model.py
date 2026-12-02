@@ -2336,21 +2336,30 @@ class ReadingChallenge(ResourceBase):
         work. It uses that to calculate how long it would take to get to the
         goal.
 
-        It can only do this when there is enough information; if there aren't
-        enough sessions with dates to do this, or when the challenge is closed
-        or already made, it returns None.
+        For a reached challenge, return the end date of the goal-th finished
+        session. For an in-progress challenge, estimate the finish date from
+        its dated finished sessions. Return None when there is not enough date
+        information or when a closed challenge has not been reached.
         """
         result = self.get_result(reading_sessions)
-        sessions = self.get_sessions(reading_sessions).values()
-        if (
-            result == ReadingChallengeResult.REACHED
-            or self.state == ReadingChallengeState.CLOSED
-        ):
+        sessions = self.get_sessions(reading_sessions)
+        if result == ReadingChallengeResult.REACHED:
+            finish_dates = sorted(
+                session.enddate
+                for session in sessions.values()
+                if session.state == ReadingState.FINISHED
+                and session.enddate is not None
+            )
+            if self.goal <= 0 or len(finish_dates) < self.goal:
+                return None
+            return finish_dates[self.goal - 1]
+
+        if self.state == ReadingChallengeState.CLOSED:
             return None
 
         dates = [
             (session.startdate, session.enddate)
-            for session in sessions
+            for session in sessions.values()
             if session.startdate
             and session.enddate
             and session.state == ReadingState.FINISHED

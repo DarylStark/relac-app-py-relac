@@ -41,7 +41,7 @@
           </dd>
         </div>
         <div class="detail-fact">
-          <dt>Estimated finish</dt>
+          <dt>{{ 'Finished' if result.name == 'REACHED' else 'Estimated finish' }}</dt>
           <dd>
             {% if estimated_finish_time %}
               <time datetime="{{ estimated_finish_time.isoformat() }}" data-local-date>{{ estimated_finish_time }}</time>
