@@ -186,20 +186,24 @@ class Relac:
             'lists': ReadingList,
             'reading_sessions': ReadingSession,
             'reading_challenges': ReadingChallenge,
+            'settings': None,
         }
 
         # Add index pages
         for index_page, obj_type in index_pages.items():
             if index_page in metadata.index_pages:
                 template = env.get_template(metadata.index_pages[index_page])
-                html = template.render(
-                    **{index_page: self.database.get_all_values(obj_type)},
-                    **(
-                        {'reading_sessions': reading_sessions}
-                        if index_page == 'reading_challenges'
-                        else {}
-                    ),
-                )
+                if obj_type is None:
+                    html = template.render()
+                else:
+                    html = template.render(
+                        **{index_page: self.database.get_all_values(obj_type)},
+                        **(
+                            {'reading_sessions': reading_sessions}
+                            if index_page == 'reading_challenges'
+                            else {}
+                        ),
+                    )
                 out_path = output / f'{index_page.replace("_", "-")}.html'
                 out_path.write_text(html)
 

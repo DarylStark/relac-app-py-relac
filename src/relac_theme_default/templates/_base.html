@@ -44,6 +44,8 @@
         {% set page_title = ("Reading session: " ~ reading_session.work_edition_obj.title) if reading_session is defined and reading_session.work_edition_obj else "Reading sessions" %}
     {% elif active_page == "reading-challenges" %}
         {% set page_title = ("Reading challenge: " ~ reading_challenge.name) if reading_challenge is defined else "Reading challenges" %}
+    {% elif active_page == "settings" %}
+        {% set page_title = "Settings" %}
     {% else %}
         {% set page_title = "Relac library" %}
     {% endif %}
@@ -73,6 +75,12 @@
                     <button class="library-search-toggle" type="button" aria-label="Search library" title="Search library">
                         <span class="library-search-icon" aria-hidden="true"></span>
                     </button>
+                    <a class="settings-toggle" href="settings.html" aria-label="Settings" title="Settings">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 1.72l-.15 1.15a8.3 8.3 0 0 0-1.43.83l-1.1-.46a2 2 0 0 0-2.47.92l-.22.38a2 2 0 0 0 .47 2.58l.88.73a8.1 8.1 0 0 0 0 1.65l-.88.73a2 2 0 0 0-.47 2.58l.22.38a2 2 0 0 0 2.47.92l1.1-.46c.44.34.92.62 1.43.83l.15 1.15A2 2 0 0 0 11.78 22h.44a2 2 0 0 0 2-1.72l.15-1.15c.51-.21.99-.49 1.43-.83l1.1.46a2 2 0 0 0 2.47-.92l.22-.38a2 2 0 0 0-.47-2.58l-.88-.73a8.1 8.1 0 0 0 0-1.65l.88-.73a2 2 0 0 0 .47-2.58l-.22-.38a2 2 0 0 0-2.47-.92l-1.1.46a8.3 8.3 0 0 0-1.43-.83l-.15-1.15A2 2 0 0 0 12.22 2Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+                            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                    </a>
                     <button class="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme">
                         <span class="theme-toggle-icon" aria-hidden="true">&#x263c;</span>
                     </button>
@@ -143,6 +151,9 @@
     <script src="static/search.js" defer></script>
     <script src="static/isbn-popup.js" defer></script>
     <script src="static/theme.js" defer></script>
+    {% if active_page == "settings" %}
+    <script src="static/settings.js" defer></script>
+    {% endif %}
     {% if work is defined %}
     <script src="static/literary-analysis-width.js" defer></script>
     <script src="static/literary-analysis-menu.js" defer></script>

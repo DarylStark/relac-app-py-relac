@@ -46,6 +46,7 @@ relac_theme = RelacTheme(
         'reading_sessions': 'reading_sessions.html',
         'reading_challenges': 'reading_challenges.html',
         'owners': 'owners.html',
+        'settings': 'settings.html',
     },
     static_folder=base_path / 'static',
 )

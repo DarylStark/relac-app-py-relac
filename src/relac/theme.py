@@ -28,6 +28,7 @@ class RelacTheme:
             'series',
             'reading_sessions',
             'reading_challenges',
+            'settings',
         ],
         str,
     ] = field(default_factory=dict)
