@@ -8,7 +8,13 @@ from datetime import date, timedelta
 from enum import Enum
 from typing import ClassVar, Literal, override
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from relac.data_helpers import (
     _code_to_language,
@@ -1365,6 +1371,84 @@ class BookFormat(Enum):
     WEBPAGE = 'webpage'
 
 
+class BookLocationType(Enum):
+    """Types of locations where a book can be accessed."""
+
+    PHYSICAL = 'physical'
+    EBOOK = 'ebook'
+    AUDIOBOOK = 'audiobook'
+    WEB = 'web'
+
+
+@register_model('book_location')
+class BookLocation(ResourceBase):
+    """A location where an owned book can be accessed."""
+
+    name: str
+    location_type: BookLocationType
+    address: str | None = None
+    path: str | None = None
+    url: AnyHttpUrl | None = None
+
+    book_objs: list[Book] = Field(default_factory=list, exclude=True)
+
+    @model_validator(mode='after')
+    def validate_location_value(self) -> BookLocation:
+        """Require the value field that matches this location's type."""
+        expected_field = {
+            BookLocationType.PHYSICAL: 'address',
+            BookLocationType.EBOOK: 'path',
+            BookLocationType.AUDIOBOOK: 'path',
+            BookLocationType.WEB: 'url',
+        }[self.location_type]
+        for field in ('address', 'path', 'url'):
+            value = getattr(self, field)
+            if field == expected_field and not value:
+                raise ValueError(
+                    f'{field} is required for {self.location_type.value} '
+                    'book locations.'
+                )
+            if field != expected_field and value is not None:
+                raise ValueError(
+                    f'{field} is not valid for '
+                    f'{self.location_type.value} book locations.'
+                )
+        return self
+
+    @property
+    def location_label(self) -> str:
+        """Get the label for the type-specific location value."""
+        return {
+            BookLocationType.PHYSICAL: 'Address',
+            BookLocationType.EBOOK: 'Path',
+            BookLocationType.AUDIOBOOK: 'Path',
+            BookLocationType.WEB: 'URL',
+        }[self.location_type]
+
+    @property
+    def location_value(self) -> str:
+        """Get the type-specific location value."""
+        value = getattr(
+            self,
+            {
+                BookLocationType.PHYSICAL: 'address',
+                BookLocationType.EBOOK: 'path',
+                BookLocationType.AUDIOBOOK: 'path',
+                BookLocationType.WEB: 'url',
+            }[self.location_type],
+        )
+        return str(value) if value else ''
+
+    @override
+    def _get_details(self) -> list[str]:
+        """Get the details for this object."""
+        return [
+            search_detail_for_enum('Type', self.location_type),
+            search_detail(self.location_label, self.location_value),
+            search_detail_for_obj_list('Books', 'title', self.book_objs),
+        ]
+
+
 class BookOwnerLoan(BaseModel):
     """A loan of a book by one owner to another owner."""
 
@@ -1384,14 +1468,22 @@ class BookOwner(BaseModel):
     """Ownership details for a book and an owner."""
 
     owner: str
+    location: str | None = None
     since: date | None = None
     loans: list[BookOwnerLoan] = Field(default_factory=list)
     link: Link | None = None
 
     owner_obj: Owner | None = Field(default=None, exclude=True)
+    location_obj: BookLocation | None = Field(default=None, exclude=True)
 
     resolvable_fields: ClassVar[list[ResolvableField]] = [
-        ResolvableField('owner', 'owner_obj', 'one-to-many', 'book_objs')
+        ResolvableField('owner', 'owner_obj', 'one-to-many', 'book_objs'),
+        ResolvableField(
+            'location',
+            'location_obj',
+            'one-to-many',
+            'book_objs',
+        ),
     ]
     resolvable_children: ClassVar[tuple[str, ...]] = ('loans',)
 

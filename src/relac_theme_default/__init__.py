@@ -12,6 +12,7 @@ relac_theme = RelacTheme(
     index_template='index.html',
     resource_pages={
         'book': 'book.html',
+        'book_location': 'book_location.html',
         'book_owner': 'book_owner.html',
         'contributor': 'contributor.html',
         'location': 'location.html',
@@ -34,6 +35,7 @@ relac_theme = RelacTheme(
     },
     index_pages={
         'books': 'books.html',
+        'book_locations': 'book_locations.html',
         'works': 'works.html',
         'work_editions': 'work_editions.html',
         'series': 'series.html',

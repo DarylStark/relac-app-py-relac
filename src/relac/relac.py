@@ -12,6 +12,7 @@ from relac.database import Database
 from relac.model import (
     Book,
     BookCollection,
+    BookLocation,
     Character,
     Contributor,
     Label,
@@ -174,6 +175,7 @@ class Relac:
 
         index_pages = {
             'books': Book,
+            'book_locations': BookLocation,
             'works': Work,
             'work_editions': WorkEdition,
             'series': Series,
@@ -210,6 +212,7 @@ class Relac:
         # Add detail pages
         detail_pages = {
             'book': Book,
+            'book_location': BookLocation,
             'work_edition': WorkEdition,
             'series': Series,
             'contributor': Contributor,

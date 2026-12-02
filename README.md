@@ -39,6 +39,45 @@ owner object when the database is resolved. For backwards compatibility, the
 former `loaned_to`, `loaned_on`, and `due_date` fields are read as one active
 loan.
 
+## Book locations
+
+Book locations are reusable resources that can be shared by multiple
+ownership entries. Set an ownership entry's optional `location` to a
+`book_location` ID. The location type determines which value field is
+required: `address` for a physical location, `path` for an ebook or
+audiobook, and `url` for a web location.
+
+```yaml
+book_location.home_bookshelf:
+  name: Home bookshelf
+  location_type: physical
+  address: Living room, second shelf
+
+book_location.ebook_library:
+  name: Ebook library
+  location_type: ebook
+  path: ~/Books/ebooks
+
+book_location.audiobook_library:
+  name: Audiobook library
+  location_type: audiobook
+  path: ~/Books/audiobooks
+
+book_location.read_online:
+  name: Read online
+  location_type: web
+  url: https://example.com/library
+
+book.stoner:
+  title: Stoner
+  owners:
+    - owner: owner.daryl
+      location: book_location.home_bookshelf
+```
+
+The Books section includes a Book locations subpage. Each location page lists
+all books linked to it through an ownership entry.
+
 ## Chapter summaries and analysis
 
 Chapter entries can still contain a summary and analysis for one chapter.

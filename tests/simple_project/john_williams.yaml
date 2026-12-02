@@ -197,7 +197,8 @@ book.john_williams__stoner__vintage_classic_red_spine:
   work_editions:
     - work_edition.john_williams__stoner__original
   owners:
-    - owner.library
+    - owner: owner.library
+      location: book_location.home_bookshelf
     - owner.store
 
 book.john_williams__stoner__epub_drm:
@@ -209,5 +210,25 @@ book.john_williams__stoner__epub_drm:
   work_editions:
     - work_edition.john_williams__stoner__original
   owners:
-    - owner.daryl
+    - owner: owner.daryl
+      location: book_location.ebook_library
+
+book.john_williams__stoner__audiobook:
+  title: Stoner audiobook
+  medium: audiobook
+  work_editions:
+    - work_edition.john_williams__stoner__original
+  owners:
+    - owner: owner.daryl
+      location: book_location.audiobook_library
+
+book.john_williams__stoner__web:
+  title: Stoner online edition
+  medium: web
+  format: webpage
+  work_editions:
+    - work_edition.john_williams__stoner__original
+  owners:
+    - owner: owner.daryl
+      location: book_location.web_library
 #-------------------------------------------------------------------------------

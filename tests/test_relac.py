@@ -99,8 +99,113 @@ def test_generates_book_owner_detail_page(tmp_path: Path) -> None:
     )
     assert no_link_row is not None
     cells = re.findall(r'<td>(.*?)</td>', no_link_row.group(1), re.DOTALL)
-    assert len(cells) == 4
+    assert len(cells) == 5
     assert not cells[-1].strip()
+
+
+def test_generates_book_location_pages_and_resolves_owned_books(
+    tmp_path: Path,
+) -> None:
+    """Render reusable book locations and their associated books."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'main.yml').write_text(
+        'relac:\n  title: Test Library\n  owner: owner.daryl\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'owners.yml').write_text(
+        'owner.daryl:\n  name: Daryl\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'book_locations.yml').write_text(
+        'book_location.shelf:\n'
+        '  name: Home bookshelf\n'
+        '  location_type: physical\n'
+        '  address: Living room, second shelf\n'
+        'book_location.ebooks:\n'
+        '  name: Ebook library\n'
+        '  location_type: ebook\n'
+        '  path: ~/Books/ebooks\n'
+        'book_location.audiobooks:\n'
+        '  name: Audiobook library\n'
+        '  location_type: audiobook\n'
+        '  path: ~/Books/audiobooks\n'
+        'book_location.web:\n'
+        '  name: Online library\n'
+        '  location_type: web\n'
+        '  url: https://example.com/library\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'books.yml').write_text(
+        'book.stoner:\n'
+        '  title: Stoner\n'
+        '  owners:\n'
+        '    - owner: owner.daryl\n'
+        '      location: book_location.shelf\n'
+        'book.second:\n'
+        '  title: Second book\n'
+        '  owners:\n'
+        '    - owner: owner.daryl\n'
+        '      location: book_location.shelf\n'
+        'book.ebook:\n'
+        '  title: Ebook\n'
+        '  owners:\n'
+        '    - owner: owner.daryl\n'
+        '      location: book_location.ebooks\n'
+        'book.audiobook:\n'
+        '  title: Audiobook\n'
+        '  owners:\n'
+        '    - owner: owner.daryl\n'
+        '      location: book_location.audiobooks\n'
+        'book.web:\n'
+        '  title: Web book\n'
+        '  owners:\n'
+        '    - owner: owner.daryl\n'
+        '      location: book_location.web\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    locations_page = (output / 'book-locations.html').read_text(
+        encoding='utf-8'
+    )
+    assert 'Book locations' in locations_page
+    assert 'data-href="book_location.shelf.html"' in locations_page
+    assert 'Living room, second shelf' in locations_page
+
+    shelf_page = (output / 'book_location.shelf.html').read_text(
+        encoding='utf-8'
+    )
+    assert 'Books at this location' in shelf_page
+    assert 'Stoner' in shelf_page
+    assert 'Second book' in shelf_page
+    assert 'book-locations.html' in shelf_page
+
+    web_page = (output / 'book_location.web.html').read_text(encoding='utf-8')
+    assert (
+        'href="https://example.com/library" target="_blank" '
+        'rel="noopener noreferrer"'
+    ) in web_page
+    for location_id, location_value in (
+        ('ebooks', '~/Books/ebooks'),
+        ('audiobooks', '~/Books/audiobooks'),
+    ):
+        location_page = (
+            output / f'book_location.{location_id}.html'
+        ).read_text(encoding='utf-8')
+        assert location_value in location_page
+
+    book_page = (output / 'book.stoner.html').read_text(encoding='utf-8')
+    assert '<th scope="col">Location</th>' in book_page
+    assert 'href="book_location.shelf.html">Home bookshelf</a>' in book_page
+    owner_page = (output / 'book_owner.book.stoner.0.html').read_text(
+        encoding='utf-8'
+    )
+    assert 'href="book_location.shelf.html">Home bookshelf</a>' in owner_page
 
 
 def test_generates_browser_settings_page(tmp_path: Path) -> None:

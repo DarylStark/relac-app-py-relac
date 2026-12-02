@@ -16,6 +16,7 @@ class RelacTheme:
     index_pages: dict[
         Literal[
             'books',
+            'book_locations',
             'works',
             'work_editions',
             'contributors',
@@ -35,6 +36,7 @@ class RelacTheme:
     resource_pages: dict[
         Literal[
             'book',
+            'book_location',
             'book_owner',
             'work',
             'contributor',
