@@ -737,6 +737,18 @@ class Work(LabelledResource):
         'setting',
     )
 
+    @property
+    def original_edition(self) -> WorkEdition | None:
+        """Get the original edition of this Work."""
+        originals = [
+            edition
+            for edition in self.edition_objs
+            if edition.edition_type == WorkEditionType.ORIGINAL
+        ]
+        if len(originals) == 1:
+            return originals[0]
+        return None
+
     @override
     @property
     def linting_findings(self) -> list[LintingFinding]:

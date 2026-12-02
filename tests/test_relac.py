@@ -200,6 +200,7 @@ def test_contributor_series_and_reading_list_detail_pages_include_works_charts(
         'category',
         'primary-genre',
         'series',
+        'language',
         'rating',
         'reading-state',
         'availability',
@@ -622,6 +623,85 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
 
 
+def test_reading_list_language_falls_back_to_original_edition(
+    tmp_path: Path,
+) -> None:
+    """Use the work language when a listed edition has no language."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'library.yml').write_text(
+        'relac:\n'
+        '  title: Test Library\n'
+        'contributor.author:\n'
+        '  name: Example Author\n'
+        'work.example:\n'
+        '  title: Example Work\n'
+        '  authors:\n'
+        '    - contributor.author\n'
+        'work_edition.example.original:\n'
+        '  title: Example Work\n'
+        '  work: work.example\n'
+        '  edition_type: original\n'
+        '  language: en\n'
+        'work_edition.example.translation:\n'
+        '  title: Example Translation\n'
+        '  work: work.example\n'
+        '  edition_type: translation\n'
+        'reading_list.example:\n'
+        '  name: Example List\n'
+        '  works:\n'
+        '    - order: 1\n'
+        '      work: work.example\n'
+        '    - order: 2\n'
+        '      work: work.example\n'
+        '      work_edition: work_edition.example.translation\n',
+        encoding='utf-8',
+    )
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    reading_list_page = (output / 'reading_list.example.html').read_text(
+        encoding='utf-8'
+    )
+    table_match = re.search(
+        r'<table id="works-table".*?</table>',
+        reading_list_page,
+        re.DOTALL,
+    )
+    assert table_match is not None
+    table = table_match.group()
+    table_header = re.search(r'<thead>(.*?)</thead>', table, re.DOTALL)
+    assert table_header is not None
+    assert table_header.group(1).count('>Language / edition type</th>') == 1
+    assert '>Language</th>' not in table_header.group(1)
+
+    rows = re.findall(
+        r'<tr data-href="work\.example\.html"[^>]*>(.*?)</tr>',
+        table,
+        re.DOTALL,
+    )
+    assert len(rows) == 2
+    for row in rows:
+        language_cell = re.search(
+            r'<td class="fit-content" data-filter-values=\'([^\']*)\' '
+            r'data-filter-groups=\'([^\']*)\'>(.*?)</td>',
+            row,
+            re.DOTALL,
+        )
+        assert language_cell is not None
+        has_work_edition = 'href="work_edition.example.translation.html"' in row
+        assert json.loads(language_cell.group(1)) == (
+            ['English', 'Translation'] if has_work_edition else ['English']
+        )
+        assert json.loads(language_cell.group(2)) == {
+            'Edition type': ['Translation'] if has_work_edition else [],
+            'Language': ['English'],
+        }
+        assert 'English' in language_cell.group(3)
+
+
 def test_books_without_a_publisher_or_imprint_have_no_value_filter_options(
     tmp_path: Path,
 ) -> None:
@@ -767,6 +847,10 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert (
         '<th scope="col" class="fit-content">Language / edition type</th>'
         in dashboard_list.group()
+    )
+    assert (
+        '<th scope="col" class="fit-content">Language</th>'
+        not in dashboard_list.group()
     )
     assert '<th scope="col">Note</th>' in dashboard_list.group()
     reading_list_page = (
@@ -945,6 +1029,7 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
                 'category',
                 'primary-genre',
                 'series',
+                'language',
                 'rating',
                 'reading-state',
                 'availability',
@@ -1113,6 +1198,21 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
             set(dimensions).issubset(json.loads(values))
             for values, _ in row_matches
         )
+        if page_name == 'works.html':
+            assert (
+                '<th scope="col" class="fit-content">Language</th>'
+                in table_header.group(1)
+            )
+            stoner_row = next(
+                (values, row)
+                for values, row in row_matches
+                if 'href="work.john_williams__stoner.html"' in row
+            )
+            assert json.loads(stoner_row[0])['language'] == ['English']
+            assert (
+                '<td class="fit-content" data-filter-values=\'["English"]\'>'
+                'English</td>'
+            ) in stoner_row[1]
         if page_name == 'books.html':
             assert table.count('data-chart-qualifier=') == len(row_matches)
 

@@ -18,7 +18,11 @@
                 <th scope="col" class="fit-content">Category</th>
                 <th scope="col" class="fit-content">Primary genre</th>
                 <th scope="col">Series</th>
-                {% if show_work_edition %}<th scope="col" class="fit-content">Language / edition type</th>{% endif %}
+                {% if show_work_edition %}
+                    <th scope="col" class="fit-content">Language / edition type</th>
+                {% else %}
+                    <th scope="col" class="fit-content">Language</th>
+                {% endif %}
                 <th scope="col" class="right fit-content" data-sort-type="number">Rating</th>
                 <th scope="col" class="right fit-content">Reading state</th>
                 <th scope="col" class="right fit-content">Availability</th>
@@ -42,7 +46,9 @@
 {% macro work_row(work, order=none, work_edition=none, show_work_edition=false, show_note=false, note=none) %}
 {% set work_type = work.work_type.value if work.work_type and work.work_type.value != 'unspecified' else '' %}
 {% set work_structure = work.work_structure.value if work.work_structure and work.work_structure.value != 'unspecified' else '' %}
-{% set edition_language = work_edition.language | language if work_edition else '' %}
+{% set original_edition = work.original_edition %}
+{% set original_language = original_edition.language | language if original_edition and original_edition.language else '' %}
+{% set edition_language = work_edition.language | language if work_edition and work_edition.language else original_language %}
 {% set edition_type = work_edition.edition_type.value | enum_label if work_edition else '' %}
 {% set edition_filter_values = ([edition_language] if edition_language else []) + ([edition_type] if edition_type else []) %}
 {% set edition_filter_groups = {"Language": ([edition_language] if edition_language else []), "Edition type": ([edition_type] if edition_type else [])} %}
@@ -52,6 +58,7 @@
     "category": [work_type.replace('-', ' ').capitalize() if work_type else "Unspecified"],
     "primary-genre": [work.genre.primary.value.replace('_', '-') | enum_label if work.genre else "Unspecified"],
     "series": work.series_objs | map(attribute="name") | list or ["Unspecified"],
+    "language": [original_language or "Unspecified"],
     "rating": [work.rating | string if work.rating is not none else "Unrated"],
     "reading-state": [work.reading_state.value | enum_label],
     "availability": [work.availability.value | enum_label]
@@ -85,11 +92,13 @@
     </td>
     {% if show_work_edition %}
     <td class="fit-content" data-filter-values='{{ edition_filter_values | tojson }}' data-filter-groups='{{ edition_filter_groups | tojson }}'>
+        {{ edition_language }}
         {% if work_edition %}
-            {{ edition_language }}
             <span class="table-secondary-text">{{ edition_type }}</span>
         {% endif %}
     </td>
+    {% else %}
+    <td class="fit-content" data-filter-values='{{ ([original_language] if original_language else []) | tojson }}'>{{ original_language }}</td>
     {% endif %}
     <td class="right fit-content" data-sort-value="{{ work.rating if work.rating is not none else '' }}" data-filter-values='{{ ([work.rating] if work.rating is not none else ["Unrated"]) | tojson }}'>
         {{ rating_value(work.rating) }}
