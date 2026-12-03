@@ -378,6 +378,32 @@ def test_contributor_detail_page_lists_books(tmp_path: Path) -> None:
     )
 
 
+def test_contributors_overview_shows_work_and_book_counts(
+    tmp_path: Path,
+) -> None:
+    """Show combined work-role and book counts in the contributors table."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    page = (output / 'contributors.html').read_text(encoding='utf-8')
+    header = re.search(r'<thead>.*?</thead>', page, re.DOTALL)
+    assert header is not None
+    headers = re.findall(r'<th\b[^>]*>(.*?)</th>', header.group())
+    assert headers.index('Books') == headers.index('Works') + 1
+
+    freida_row = re.search(
+        r'<tr data-href="contributor\.freida_mcfadden\.html".*?</tr>',
+        page,
+        re.DOTALL,
+    )
+    assert freida_row is not None
+    cells = re.findall(r'<td\b.*?>(.*?)</td>', freida_row.group(), re.DOTALL)
+    assert '<pre>5</pre>' in cells[6]
+    assert '<pre>1</pre>' in cells[7]
+
+
 def test_isbn_details_popup_includes_translators_illustrators_and_language(
     tmp_path: Path,
 ) -> None:
