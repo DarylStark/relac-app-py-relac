@@ -146,23 +146,60 @@ def test_owner_detail_page_shows_borrowed_and_lent_books(
     relac.create_static_webpage('relac_theme_default', output)
 
     owner_page = (output / 'owner.daryl.html').read_text(encoding='utf-8')
-    borrowed_section = owner_page.split(
-        '<h3>Books borrowed by Daryl</h3>', maxsplit=1
-    )[1].split('<h3>Books lent by Daryl</h3>', maxsplit=1)[0]
+    borrowed_table_match = re.search(
+        r'<table id="borrowed-loans-table".*?</table>',
+        owner_page,
+        re.DOTALL,
+    )
+    assert borrowed_table_match is not None
+    borrowed_section = borrowed_table_match.group()
+    assert 'class="resources" data-sortable' in borrowed_section
+    assert (
+        '<th scope="col" data-sort-type="date" data-filter-type="date">'
+        'Loaned on</th>'
+    ) in borrowed_section
+    assert (
+        '<th scope="col" data-sort-type="date" data-filter-type="date">'
+        'Due back</th>'
+    ) in borrowed_section
+    assert (
+        '<th scope="col" data-sort-type="date" data-filter-type="date">'
+        'Returned on</th>'
+    ) in borrowed_section
     assert 'Borrowed book' in borrowed_section
     assert 'href="owner.library.html">Library</a>' in borrowed_section
-    assert '2026-01-02' in borrowed_section
-    assert '2026-01-30' in borrowed_section
-    assert '2026-01-29' in borrowed_section
+    assert (
+        '<time datetime="2026-01-02" data-local-date>2026-01-02</time>'
+        in borrowed_section
+    )
+    assert (
+        '<time datetime="2026-01-30" data-local-date>2026-01-30</time>'
+        in borrowed_section
+    )
+    assert (
+        '<time datetime="2026-01-29" data-local-date>2026-01-29</time>'
+        in borrowed_section
+    )
     assert 'Returned' in borrowed_section
 
-    lent_section = owner_page.split('<h3>Books lent by Daryl</h3>', maxsplit=1)[
-        1
-    ]
+    lent_table_match = re.search(
+        r'<table id="lent-loans-table".*?</table>',
+        owner_page,
+        re.DOTALL,
+    )
+    assert lent_table_match is not None
+    lent_section = lent_table_match.group()
+    assert 'class="resources" data-sortable' in lent_section
     assert 'Lent book' in lent_section
     assert 'href="owner.alex.html">Alex</a>' in lent_section
-    assert '2026-02-01' in lent_section
-    assert '2026-03-01' in lent_section
+    assert (
+        '<time datetime="2026-02-01" data-local-date>2026-02-01</time>'
+        in lent_section
+    )
+    assert (
+        '<time datetime="2026-03-01" data-local-date>2026-03-01</time>'
+        in lent_section
+    )
     assert 'Not returned' in lent_section
     assert 'Active' in lent_section
 
@@ -898,10 +935,10 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
 
 
-def test_work_edition_table_shows_original_language_and_work_structure(
+def test_work_edition_table_shows_work_details_and_original_language(
     tmp_path: Path,
 ) -> None:
-    """Use the connected work's structure and original edition language."""
+    """Use the connected work's details and original edition language."""
     repo_path = tmp_path / 'repo'
     repo_path.mkdir()
     (repo_path / 'library.yml').write_text(
@@ -910,6 +947,7 @@ def test_work_edition_table_shows_original_language_and_work_structure(
         'work.example:\n'
         '  title: Example Work\n'
         '  authors: []\n'
+        '  work_type: literary-fiction\n'
         '  work_structure: novel\n'
         'work_edition.example.original:\n'
         '  title: Example Original\n'
@@ -943,7 +981,14 @@ def test_work_edition_table_shows_original_language_and_work_structure(
     )
     assert table_match is not None
     table = table_match.group()
+    assert (
+        table.index('>Authors</th>')
+        < table.index('>Illustrators</th>')
+        < table.index('>Translators</th>')
+        < table.index('>Work structure</th>')
+    )
     assert '<th scope="col" class="fit-content">Work structure</th>' in table
+    assert '<th scope="col" class="fit-content">Work category</th>' in table
     assert '<th scope="col" class="fit-content">Original language</th>' in table
     assert table.index('>Language</th>') < table.index(
         '>Original language</th>'
@@ -965,6 +1010,11 @@ def test_work_edition_table_shows_original_language_and_work_structure(
         in original_row
     )
     assert (
+        '<td class="fit-content" '
+        'data-filter-values=\'["Literary fiction"]\'>Literary fiction</td>'
+        in original_row
+    )
+    assert (
         '<td class="fit-content" data-filter-values=\'["English"]\'>'
         'English</td>' in original_row
     )
@@ -975,6 +1025,11 @@ def test_work_edition_table_shows_original_language_and_work_structure(
     )
     assert (
         '<td class="fit-content" data-filter-values=\'["Essay"]\'>Essay</td>'
+        in missing_original_row
+    )
+    assert (
+        '<td class="fit-content" '
+        'data-filter-values=\'["Unspecified"]\'>Unspecified</td>'
         in missing_original_row
     )
     assert '<td class="fit-content" data-filter-values=\'[]\'></td>' in (

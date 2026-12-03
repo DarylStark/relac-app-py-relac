@@ -13,10 +13,11 @@
             <tr>
                 <th scope="col">Title</th>
                 <th scope="col">Work</th>
-                <th scope="col" class="fit-content">Work structure</th>
                 <th scope="col">Authors</th>
                 <th scope="col">Illustrators</th>
                 <th scope="col">Translators</th>
+                <th scope="col" class="fit-content">Work structure</th>
+                <th scope="col" class="fit-content">Work category</th>
                 <th scope="col" data-sort-type="date" data-filter-type="date">Release date</th>
                 <th scope="col">Type</th>
                 <th scope="col" class="right fit-content">Language</th>
@@ -41,6 +42,7 @@
 {% set original_edition = work.original_edition if work else none %}
 {% set original_language = original_edition.language | language if original_edition and original_edition.language else '' %}
 {% set work_structure = work.work_structure.value.replace('-', ' ').capitalize() if work and work.work_structure else 'Unspecified' %}
+{% set work_category = work.work_type.value.replace('-', ' ').capitalize() if work and work.work_type else 'Unspecified' %}
 {% set chart_values = {
     "work": [work_edition.work_obj.title if work_edition.work_obj else "Unspecified"],
     "authors": work_edition.authors | map(attribute="name") | list or ["Unspecified"],
@@ -61,7 +63,6 @@
             Unspecified
         {% endif %}
     </td>
-    <td class="fit-content" data-filter-values='{{ [work_structure] | tojson }}'>{{ work_structure }}</td>
     <td data-filter-values='{{ work_edition.authors | map(attribute="name") | list | tojson }}'>
         {% for author in work_edition.authors %}
             {% if not loop.first %}, {% endif %}{{ entity_link(author, author.name) }}
@@ -81,6 +82,8 @@
             {% endfor %}
         {% endif %}
     </td>
+    <td class="fit-content" data-filter-values='{{ [work_structure] | tojson }}'>{{ work_structure }}</td>
+    <td class="fit-content" data-filter-values='{{ [work_category] | tojson }}'>{{ work_category }}</td>
     <td class="right fit-content" data-sort-value="{{ work_edition.release_date.isoformat() if work_edition.release_date else '' }}" data-filter-values='{{ ([work_edition.release_date.isoformat()] if work_edition.release_date else ["Unspecified"]) | tojson }}'>
         {% if work_edition.release_date %}
             <time datetime="{{ work_edition.release_date.isoformat() }}" data-local-date>{{ work_edition.release_date }}</time>
