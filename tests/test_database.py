@@ -151,7 +151,10 @@ def test_contributor_books_include_authored_and_translated_editions() -> None:
     edition = WorkEdition(
         title='Test Edition',
         work='work.test',
-        illustrators=['contributor.illustrator'],
+        illustrators=[
+            'contributor.author',
+            'contributor.illustrator',
+        ],
         translators=['contributor.translator'],
     )
     first_book = Book(
@@ -178,6 +181,59 @@ def test_contributor_books_include_authored_and_translated_editions() -> None:
     assert author.book_objs == [first_book, second_book]
     assert translator.book_objs == [first_book, second_book]
     assert illustrator.book_objs == [first_book, second_book]
+
+
+def test_contributor_works_include_all_roles_without_duplicates() -> None:
+    """Count unique works authored, illustrated, and translated."""
+    db = Database()
+    contributor = Contributor(name='Contributor')
+    other_contributor = Contributor(name='Other Contributor')
+    authored_work = Work(
+        title='Authored Work',
+        authors=['contributor.contributor'],
+    )
+    illustrated_work = Work(
+        title='Illustrated Work',
+        authors=['contributor.other'],
+    )
+    translated_work = Work(
+        title='Translated Work',
+        authors=['contributor.other'],
+    )
+    authored_edition = WorkEdition(
+        title='Authored Edition',
+        work='work.authored',
+        illustrators=['contributor.contributor'],
+    )
+    illustrated_edition = WorkEdition(
+        title='Illustrated Edition',
+        work='work.illustrated',
+        illustrators=['contributor.contributor'],
+    )
+    translated_edition = WorkEdition(
+        title='Translated Edition',
+        work='work.translated',
+        translators=['contributor.contributor'],
+    )
+    for obj_id, obj in (
+        ('contributor.contributor', contributor),
+        ('contributor.other', other_contributor),
+        ('work.authored', authored_work),
+        ('work.illustrated', illustrated_work),
+        ('work.translated', translated_work),
+        ('work_edition.authored', authored_edition),
+        ('work_edition.illustrated', illustrated_edition),
+        ('work_edition.translated', translated_edition),
+    ):
+        db.add_object(obj_id, obj)
+
+    db.resolve_all()
+
+    assert contributor.contributed_work_objs == [
+        authored_work,
+        illustrated_work,
+        translated_work,
+    ]
 
 
 def test_resolving_inherited_reading_lists() -> None:

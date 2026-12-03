@@ -357,6 +357,7 @@ class Contributor(LabelledResource):
         """Get unique books that contain this contributor's work."""
         books: list[Book] = []
         seen_ids: set[str] = set()
+        seen_objects: set[int] = set()
 
         related_books = (
             book for work in self.work_objs for book in work.book_objs
@@ -371,13 +372,46 @@ class Contributor(LabelledResource):
         )
 
         for book in (*related_books, *edition_books):
-            if book.id is not None and book.id in seen_ids:
+            object_id = id(book)
+            if object_id in seen_objects or (
+                book.id is not None and book.id in seen_ids
+            ):
                 continue
             books.append(book)
+            seen_objects.add(object_id)
             if book.id is not None:
                 seen_ids.add(book.id)
 
         return books
+
+    @property
+    def contributed_work_objs(self) -> list[Work]:
+        """Get unique authored, illustrated, or translated works."""
+        works = list(self.work_objs)
+        works.extend(
+            work_edition.work_obj
+            for work_edition in (
+                self.illustrator_work_edition_objs
+                + self.translator_work_edition_objs
+            )
+            if work_edition.work_obj is not None
+        )
+
+        unique_works: list[Work] = []
+        seen_ids: set[str] = set()
+        seen_objects: set[int] = set()
+        for work in works:
+            object_id = id(work)
+            if object_id in seen_objects or (
+                work.id is not None and work.id in seen_ids
+            ):
+                continue
+            unique_works.append(work)
+            seen_objects.add(object_id)
+            if work.id is not None:
+                seen_ids.add(work.id)
+
+        return unique_works
 
     def _get_works_with_specific_reading_state(
         self, reading_state: ReadingState
