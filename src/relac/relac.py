@@ -238,6 +238,23 @@ class Relac:
                     render_context: dict[str, object] = {
                         detail_page: self.database.get_one(resource.id)
                     }
+                    if isinstance(resource, Owner):
+                        owner_loans = [
+                            (book, book_owner, loan)
+                            for book in self.database.get_all_values(Book)
+                            for book_owner in book.owners
+                            for loan in book_owner.loans
+                        ]
+                        render_context['borrowed_loans'] = [
+                            loan_record
+                            for loan_record in owner_loans
+                            if loan_record[2].loaned_to_obj is resource
+                        ]
+                        render_context['lent_loans'] = [
+                            loan_record
+                            for loan_record in owner_loans
+                            if loan_record[1].owner_obj is resource
+                        ]
                     if isinstance(resource, ReadingChallenge):
                         render_context.update(
                             {

@@ -5,7 +5,56 @@
 {% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_detail_labels.html" import detail_labels %}
 {% from "_detail_links.html" import detail_links %}
+{% from "_entity_link.html" import entity_link %}
 {% from "_entity_distribution_chart.html" import entity_distribution_chart %}
+
+{% macro owner_loan_table(title, counterparty_label, loans, incoming) %}
+<div class="card">
+  <h3>{{ title }}</h3>
+  {% if loans %}
+    <div class="table-scroll">
+      <table class="resources">
+        <thead>
+          <tr>
+            <th scope="col">Book</th>
+            <th scope="col">{{ counterparty_label }}</th>
+            <th scope="col">Loaned on</th>
+            <th scope="col">Due back</th>
+            <th scope="col">Returned on</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book, book_owner, loan in loans %}
+            <tr>
+              <td>{{ entity_link(book, book.title) }}</td>
+              <td>
+                {% if incoming %}
+                  {% if book_owner.owner_obj %}
+                    {{ entity_link(book_owner.owner_obj, book_owner.owner_obj.name) }}
+                  {% else %}
+                    {{ book_owner.owner }}
+                  {% endif %}
+                {% elif loan.loaned_to_obj %}
+                  {{ entity_link(loan.loaned_to_obj, loan.loaned_to_obj.name) }}
+                {% else %}
+                  {{ loan.loaned_to }}
+                {% endif %}
+              </td>
+              <td>{{ loan.loaned_on if loan.loaned_on else "Unspecified" }}</td>
+              <td>{{ loan.due_date if loan.due_date else "Unspecified" }}</td>
+              <td>{{ loan.returned_on if loan.returned_on else "Not returned" }}</td>
+              <td>{{ "Returned" if loan.returned_on else "Active" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No loan history recorded.</p>
+  {% endif %}
+</div>
+{% endmacro %}
 
 {% block content %}
 <div class="content">
@@ -49,6 +98,8 @@
       ("rating", "Rating"),
   ], {"works": "Work editions per book"}) }}
   {{ book_table(owner.book_objs, "Books owned by " ~ owner.name) }}
+  {{ owner_loan_table("Books borrowed by " ~ owner.name, "From", borrowed_loans, true) }}
+  {{ owner_loan_table("Books lent by " ~ owner.name, "To", lent_loans, false) }}
   {{ detail_links(owner.links) }}
 </div>
 {% endblock %}

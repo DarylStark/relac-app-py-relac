@@ -103,6 +103,70 @@ def test_generates_book_owner_detail_page(tmp_path: Path) -> None:
     assert not cells[-1].strip()
 
 
+def test_owner_detail_page_shows_borrowed_and_lent_books(
+    tmp_path: Path,
+) -> None:
+    """Show loan counterparties, dates, and status on the owner page."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'main.yml').write_text(
+        'relac:\n  title: Test Library\n  owner: owner.daryl\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'owners.yml').write_text(
+        'owner.daryl:\n  name: Daryl\n'
+        'owner.library:\n  name: Library\n'
+        'owner.alex:\n  name: Alex\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'books.yml').write_text(
+        'book.borrowed:\n'
+        '  title: Borrowed book\n'
+        '  owners:\n'
+        '    - owner: owner.library\n'
+        '      loans:\n'
+        '        - loaned_to: owner.daryl\n'
+        '          loaned_on: 2026-01-02\n'
+        '          due_date: 2026-01-30\n'
+        '          returned_on: 2026-01-29\n'
+        'book.lent:\n'
+        '  title: Lent book\n'
+        '  owners:\n'
+        '    - owner: owner.daryl\n'
+        '      loans:\n'
+        '        - loaned_to: owner.alex\n'
+        '          loaned_on: 2026-02-01\n'
+        '          due_date: 2026-03-01\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    owner_page = (output / 'owner.daryl.html').read_text(encoding='utf-8')
+    borrowed_section = owner_page.split(
+        '<h3>Books borrowed by Daryl</h3>', maxsplit=1
+    )[1].split('<h3>Books lent by Daryl</h3>', maxsplit=1)[0]
+    assert 'Borrowed book' in borrowed_section
+    assert 'href="owner.library.html">Library</a>' in borrowed_section
+    assert '2026-01-02' in borrowed_section
+    assert '2026-01-30' in borrowed_section
+    assert '2026-01-29' in borrowed_section
+    assert 'Returned' in borrowed_section
+
+    lent_section = owner_page.split('<h3>Books lent by Daryl</h3>', maxsplit=1)[
+        1
+    ]
+    assert 'Lent book' in lent_section
+    assert 'href="owner.alex.html">Alex</a>' in lent_section
+    assert '2026-02-01' in lent_section
+    assert '2026-03-01' in lent_section
+    assert 'Not returned' in lent_section
+    assert 'Active' in lent_section
+
+
 def test_generates_book_location_pages_and_resolves_owned_books(
     tmp_path: Path,
 ) -> None:
@@ -301,6 +365,19 @@ def test_collection_and_owner_detail_pages_include_books_charts(
         assert books_table is not None
         assert "data-chart-values='" in books_table.group()
         assert page.index(chart_panel.group()) < page.index(books_table.group())
+
+    owner_page = (output / 'owner.daryl.html').read_text(encoding='utf-8')
+    assert 'Books borrowed by Daryl Stark' in owner_page
+    assert 'href="owner.library.html">Library</a>' in owner_page
+    assert '2026-09-01' in owner_page
+    assert '2026-09-15' in owner_page
+    assert '2026-09-12' in owner_page
+    assert 'Books lent by Daryl Stark' in owner_page
+    assert (
+        'href="owner.example_borrower.html">Example borrower</a>' in owner_page
+    )
+    assert '2026-11-20' in owner_page
+    assert '2026-12-20' in owner_page
 
 
 def test_contributor_series_and_reading_list_detail_pages_include_works_charts(
