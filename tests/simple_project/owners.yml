@@ -22,3 +22,8 @@ owner.store:
   name: Book store
   owner_type: store
   availability: directly
+
+owner.example_borrower:
+  name: Example borrower
+  owner_type: person
+  availability: directly

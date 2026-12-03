@@ -199,6 +199,11 @@ book.john_williams__stoner__vintage_classic_red_spine:
   owners:
     - owner: owner.library
       location: book_location.home_bookshelf
+      loans:
+        - loaned_to: owner.daryl
+          loaned_on: 2026-09-01
+          due_date: 2026-09-15
+          returned_on: 2026-09-12
     - owner.store
 
 book.john_williams__stoner__epub_drm:
@@ -212,6 +217,10 @@ book.john_williams__stoner__epub_drm:
   owners:
     - owner: owner.daryl
       location: book_location.ebook_library
+      loans:
+        - loaned_to: owner.example_borrower
+          loaned_on: 2026-11-20
+          due_date: 2026-12-20
 
 book.john_williams__stoner__audiobook:
   title: Stoner audiobook
