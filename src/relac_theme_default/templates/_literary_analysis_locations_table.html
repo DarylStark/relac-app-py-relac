@@ -1,4 +1,4 @@
-{% macro literary_analysis_locations_table(locations, chartable=false) %}
+{% macro literary_analysis_locations_table(locations, chartable=false, map_focus=false) %}
 <div class="card table-card">
   <header class="table-card-header">
     <h2 class="table-card-title">Locations</h2>
@@ -21,7 +21,27 @@
           "works": [location.work_objs | length | string]
         } %}
         <tr data-href="{{ location.id }}.html"{% if chartable %} data-chart-values='{{ chart_values | tojson }}'{% endif %}>
-          <td><a href="{{ location.id }}.html">{{ location.name | e }}</a></td>
+          <td>
+            {% if map_focus %}
+            <span class="location-map-name">
+              <span class="location-map-action-slot">
+                {% if location.latitude is not none and location.longitude is not none %}
+                <button class="location-map-focus" type="button" data-map-location-id="{{ location.id | e }}" aria-label="Show {{ location.name | e }} on map">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                    <circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                  </svg>
+                </button>
+                {% else %}
+                <span class="location-map-action-spacer" aria-hidden="true"></span>
+                {% endif %}
+              </span>
+              <a href="{{ location.id }}.html">{{ location.name | e }}</a>
+            </span>
+            {% else %}
+            <a href="{{ location.id }}.html">{{ location.name | e }}</a>
+            {% endif %}
+          </td>
           <td>{% if location.country %}{{ location.country | country }}{% endif %}</td>
           <td>{{ location.description | e if location.description else '' }}</td>
           <td>

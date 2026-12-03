@@ -707,10 +707,16 @@ def test_work_locations_page_maps_only_locations_with_coordinates(
     ).read_text(encoding='utf-8')
     assert 'id="work-locations-map"' in page
     assert '"name": "University of Missouri"' in page
+    assert '"id": "location.university_missouri"' in page
     assert '"description": "A University in Missouri"' in page
     assert '"latitude": 38.9404' in page
     assert '"longitude": -92.3277' in page
     assert '"name": "Missouri"' not in page
+    assert 'class="locations-map-fullscreen"' in page
+    assert 'data-map-location-id="location.university_missouri"' in page
+    assert 'aria-label="Show University of Missouri on map"' in page
+    assert 'aria-label="Show Missouri on map"' not in page
+    assert 'class="location-map-action-spacer"' in page
     assert (output / 'static' / 'literary-analysis-locations-map.js').is_file()
 
     location_page = (output / 'location.university_missouri.html').read_text(

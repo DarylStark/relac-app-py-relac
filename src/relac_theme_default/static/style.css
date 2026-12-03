@@ -54,7 +54,58 @@
 
 .locations-map-card
 {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px;
     min-width: 0;
+    height: 390px;
+    min-height: 300px;
+    max-height: 80vh;
+    overflow: auto;
+    resize: vertical;
+}
+
+.locations-map-header,
+.locations-map-actions
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.locations-map-actions
+{
+    justify-content: flex-end;
+}
+
+.locations-map-fullscreen
+{
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--page);
+    font: inherit;
+    cursor: pointer;
+}
+
+.locations-map-fullscreen:hover
+{
+    border-color: var(--focus);
+}
+
+.locations-map-fullscreen:focus-visible
+{
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.locations-map-status
+{
+    color: var(--muted);
+    font-size: 12px;
 }
 
 .literary-analysis-content
@@ -67,7 +118,7 @@
 
 .locations-map-card h2
 {
-    margin: 0 0 12px;
+    margin: 0;
     font-size: 18px;
     font-weight: 500;
 }
@@ -75,15 +126,73 @@
 .locations-map
 {
     width: 100%;
-    height: 280px;
+    min-height: 0;
+    height: 100%;
     border-radius: 8px;
 }
 
 .locations-map-attribution
 {
-    margin: 8px 0 0;
+    margin: 0;
     color: var(--muted);
     font-size: 12px;
+}
+
+.location-map-name
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.location-map-action-slot,
+.location-map-action-spacer,
+.location-map-focus
+{
+    display: inline-flex;
+    flex: 0 0 24px;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+}
+
+.location-map-focus
+{
+    padding: 3px;
+    border: 0;
+    border-radius: 4px;
+    color: var(--accent-text);
+    background: transparent;
+    cursor: pointer;
+}
+
+.location-map-focus:hover
+{
+    background: var(--hover-surface);
+}
+
+.location-map-focus:focus-visible
+{
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.location-map-focus svg
+{
+    width: 18px;
+    height: 18px;
+}
+
+.locations-map-card:fullscreen
+{
+    width: 100vw;
+    height: 100vh;
+    max-height: none;
+    min-height: 0;
+    padding: 22px;
+    overflow: hidden;
+    resize: none;
 }
 
 *
