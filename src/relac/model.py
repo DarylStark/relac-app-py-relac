@@ -308,7 +308,6 @@ class Contributor(LabelledResource):
 
     # Relation (real objects)
     work_objs: list[Work] = Field(default_factory=list, exclude=True)
-    book_objs: list[Book] = Field(default_factory=list, exclude=True)
     quote_objs: list[Quote] = Field(default_factory=list, exclude=True)
     illustrator_work_edition_objs: list[WorkEdition] = Field(
         default_factory=list, exclude=True
@@ -352,6 +351,33 @@ class Contributor(LabelledResource):
             search_detail_for_obj_list('Works', 'title', self.work_objs),
             search_detail_for_obj_list('Books', 'title', self.book_objs),
         ]
+
+    @property
+    def book_objs(self) -> list[Book]:
+        """Get unique books that contain this contributor's work."""
+        books: list[Book] = []
+        seen_ids: set[str] = set()
+
+        related_books = (
+            book for work in self.work_objs for book in work.book_objs
+        )
+        edition_books = (
+            book
+            for work_edition in (
+                self.illustrator_work_edition_objs
+                + self.translator_work_edition_objs
+            )
+            for book in work_edition.book_objs
+        )
+
+        for book in (*related_books, *edition_books):
+            if book.id is not None and book.id in seen_ids:
+                continue
+            books.append(book)
+            if book.id is not None:
+                seen_ids.add(book.id)
+
+        return books
 
     def _get_works_with_specific_reading_state(
         self, reading_state: ReadingState

@@ -138,6 +138,48 @@ def test_resolving_fields_one_to_many() -> None:
     assert contributor.quote_objs == [quote]
 
 
+def test_contributor_books_include_authored_and_translated_editions() -> None:
+    """Include books for authored works and contributor edition roles."""
+    db = Database()
+    author = Contributor(name='Author')
+    translator = Contributor(name='Translator')
+    illustrator = Contributor(name='Illustrator')
+    work = Work(
+        title='Test Work',
+        authors=['contributor.author'],
+    )
+    edition = WorkEdition(
+        title='Test Edition',
+        work='work.test',
+        illustrators=['contributor.illustrator'],
+        translators=['contributor.translator'],
+    )
+    first_book = Book(
+        title='First Book',
+        work_editions=['work_edition.test'],
+    )
+    second_book = Book(
+        title='Second Book',
+        work_editions=['work_edition.test'],
+    )
+    for obj_id, obj in (
+        ('contributor.author', author),
+        ('contributor.translator', translator),
+        ('contributor.illustrator', illustrator),
+        ('work.test', work),
+        ('work_edition.test', edition),
+        ('book.first', first_book),
+        ('book.second', second_book),
+    ):
+        db.add_object(obj_id, obj)
+
+    db.resolve_all()
+
+    assert author.book_objs == [first_book, second_book]
+    assert translator.book_objs == [first_book, second_book]
+    assert illustrator.book_objs == [first_book, second_book]
+
+
 def test_resolving_inherited_reading_lists() -> None:
     """Resolve inherited reading-list IDs to list objects."""
     db = Database()
