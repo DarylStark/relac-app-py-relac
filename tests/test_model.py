@@ -11,6 +11,7 @@ from relac.model import (
     ChapterAnalysis,
     Character,
     IsFinishedReadingSessionSpec,
+    Label,
     Location,
     ReadingChallenge,
     ReadingChallengeState,
@@ -68,6 +69,23 @@ def test_location_coordinates_are_optional_and_bounded() -> None:
         Location(name='Invalid latitude', latitude=91, longitude=0)
     with pytest.raises(ValidationError):
         Location(name='Invalid longitude', latitude=0, longitude=-181)
+
+
+@pytest.mark.parametrize(
+    'color',
+    ['#abc', '#abcd', '#aabbcc', '#aabbccdd'],
+)
+def test_label_accepts_css_hex_colors(color: str) -> None:
+    """Labels can use CSS hex colors, and omit them by default."""
+    assert Label(name='Reading').color is None
+    assert Label(name='Reading', color=color).color == color
+
+
+@pytest.mark.parametrize('color', ['red', 'aabbcc', '#12xz56', '#12345'])
+def test_label_rejects_non_hex_colors(color: str) -> None:
+    """Labels reject colors that are not CSS hex color codes."""
+    with pytest.raises(ValidationError):
+        Label(name='Reading', color=color)
 
 
 @pytest.mark.parametrize(

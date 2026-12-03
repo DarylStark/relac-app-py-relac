@@ -11,6 +11,7 @@
             <thead>
                 <tr>
                     <th scope="col">Name</th>
+                    <th scope="col">Color</th>
                     <th scope="col" class="right fit-content" data-sort-type="number">Contributor</th>
                     <th scope="col" class="right fit-content" data-sort-type="number">Works</th>
                     <th scope="col" class="right fit-content" data-sort-type="number">Work editions</th>
@@ -54,6 +55,7 @@
                     } %}
                     <tr data-href="{{ label.id }}.html" data-chart-values='{{ chart_values | tojson }}'>
                         <td>{{ entity_link(label, label.name) }}</td>
+                        <td>{% if label.color %}<span class="detail-label-pill" style="--label-color: {{ label.color }};">{{ label.color }}</span>{% endif %}</td>
                         {% for resources in [label.contributor_objs, label.work_objs, label.work_edition_objs, label.series_objs, label.reading_list_objs, label.reading_session_objs, label.book_objs, label.owner_objs, label.book_collection_objs] %}
                             <td class="right fit-content" data-sort-value="{{ resources | length }}">
                                 <pre>{{ resources | length }}</pre>

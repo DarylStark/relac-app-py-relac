@@ -1,5 +1,7 @@
 label.test_label:
   name: testlabel
+  color: "#e76f51"
 
 label.test_label_2:
   name: testlabel2
+  color: "#457b9d"
