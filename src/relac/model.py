@@ -1993,6 +1993,10 @@ class Label(ResourceBase):
     """A label."""
 
     name: str
+    color: str | None = Field(
+        default=None,
+        pattern=r'^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$',
+    )
 
     # Relationships (real objects)
     contributor_objs: list[Contributor] = Field(

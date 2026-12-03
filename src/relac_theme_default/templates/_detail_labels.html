@@ -3,7 +3,7 @@
 <section class="detail-labels" aria-label="Labels">
     <ul class="detail-label-list">
         {% for label in labels | sort(attribute="name") %}
-            <li><a class="detail-label-pill" href="{{ label.id }}.html">{{ label.name }}</a></li>
+            <li><a class="detail-label-pill" href="{{ label.id }}.html"{% if label.color %} style="--label-color: {{ label.color }};"{% endif %}>{{ label.name }}</a></li>
         {% endfor %}
     </ul>
 </section>

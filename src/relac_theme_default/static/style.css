@@ -2991,10 +2991,10 @@ div.card p.literary-analysis-empty
     align-items: center;
     max-width: 100%;
     padding: 4px 10px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--label-color, var(--line));
     border-radius: 999px;
     color: var(--text);
-    background: var(--transparent);
+    background: var(--label-color, var(--transparent));
     font-size: 12px;
     line-height: 1.2;
     text-decoration: none;

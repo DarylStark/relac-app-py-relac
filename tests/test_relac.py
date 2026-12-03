@@ -9,6 +9,55 @@ from relac.relac import Relac
 from relac.yaml_repo_loader import YamlRepoLoader
 
 
+def test_label_color_is_rendered_on_resource_pages(tmp_path: Path) -> None:
+    """Use a label's optional CSS color for resource-page label pills."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'main.yml').write_text(
+        'relac:\n  title: Test Library\n  owner: owner.test\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'owners.yml').write_text(
+        'owner.test:\n  name: Test Owner\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'labels.yml').write_text(
+        'label.colored:\n  name: Colored\n  color: "#abc123"\n'
+        'label.default:\n  name: Default\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'contributors.yml').write_text(
+        'contributor.example:\n'
+        '  name: Example\n'
+        '  labels:\n'
+        '    - label.colored\n'
+        '    - label.default\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    contributor_page = (output / 'contributor.example.html').read_text(
+        encoding='utf-8'
+    )
+    assert (
+        '<a class="detail-label-pill" href="label.colored.html" '
+        'style="--label-color: #abc123;">Colored</a>'
+    ) in contributor_page
+    assert (
+        '<a class="detail-label-pill" href="label.default.html">Default</a>'
+    ) in contributor_page
+    labels_page = (output / 'labels.html').read_text(encoding='utf-8')
+    assert '<th scope="col">Color</th>' in labels_page
+    assert (
+        '<span class="detail-label-pill" style="--label-color: #abc123;">'
+        '#abc123</span>'
+    ) in labels_page
+
+
 def test_generates_book_owner_detail_page(tmp_path: Path) -> None:
     """Generate an ownership page with owner, loan, and link details."""
     repo_path = tmp_path / 'repo'

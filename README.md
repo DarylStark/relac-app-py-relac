@@ -143,3 +143,15 @@ location.university_missouri:
 The locations page for a work shows a map with only that work's locations that
 have coordinates. The map uses OpenStreetMap tiles and needs an internet
 connection to display the map imagery.
+
+## Label colors
+
+Labels can set an optional CSS hex color. The color appears on label pills on
+resource pages; labels without a color keep the theme's default appearance.
+CSS hex colors with 3, 4, 6, or 8 digits are accepted.
+
+```yaml
+label.favorites:
+  name: Favorites
+  color: "#e76f51"
+```
