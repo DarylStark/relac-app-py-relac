@@ -778,6 +778,90 @@ def test_book_language_is_shown_in_tables_and_detail_metadata(
     assert set(language_fact.group(1).split(', ')) == {'Dutch', 'English'}
 
 
+def test_work_edition_table_shows_original_language_and_work_structure(
+    tmp_path: Path,
+) -> None:
+    """Use the connected work's structure and original edition language."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'library.yml').write_text(
+        'relac:\n'
+        '  title: Test Library\n'
+        'work.example:\n'
+        '  title: Example Work\n'
+        '  authors: []\n'
+        '  work_structure: novel\n'
+        'work_edition.example.original:\n'
+        '  title: Example Original\n'
+        '  work: work.example\n'
+        '  edition_type: original\n'
+        '  language: en\n'
+        'work_edition.example.translation:\n'
+        '  title: Example Translation\n'
+        '  work: work.example\n'
+        '  edition_type: translation\n'
+        '  language: nl\n'
+        'work.without_original:\n'
+        '  title: Work Without Original Edition\n'
+        '  authors: []\n'
+        '  work_structure: essay\n'
+        'work_edition.without_original:\n'
+        '  title: Edition Without Original Edition\n'
+        '  work: work.without_original\n',
+        encoding='utf-8',
+    )
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    page = (output / 'work-editions.html').read_text(encoding='utf-8')
+    table_match = re.search(
+        r'<table id="work-editions-table".*?</table>',
+        page,
+        re.DOTALL,
+    )
+    assert table_match is not None
+    table = table_match.group()
+    assert '<th scope="col" class="fit-content">Work structure</th>' in table
+    assert '<th scope="col" class="fit-content">Original language</th>' in table
+    assert table.index('>Language</th>') < table.index(
+        '>Original language</th>'
+    )
+
+    rows = {
+        row_id: row
+        for row_id, row in re.findall(
+            r'<tr data-href="(work_edition\.[^"]+)\.html"[^>]*>(.*?)</tr>',
+            table,
+            re.DOTALL,
+        )
+    }
+    original_row = rows['work_edition.example.original']
+    translation_row = rows['work_edition.example.translation']
+    missing_original_row = rows['work_edition.without_original']
+    assert (
+        '<td class="fit-content" data-filter-values=\'["Novel"]\'>Novel</td>'
+        in original_row
+    )
+    assert (
+        '<td class="fit-content" data-filter-values=\'["English"]\'>'
+        'English</td>' in original_row
+    )
+    assert '<td class="right fit-content">Dutch</td>' in translation_row
+    assert (
+        '<td class="fit-content" data-filter-values=\'["English"]\'>'
+        'English</td>' in translation_row
+    )
+    assert (
+        '<td class="fit-content" data-filter-values=\'["Essay"]\'>Essay</td>'
+        in missing_original_row
+    )
+    assert '<td class="fit-content" data-filter-values=\'[]\'></td>' in (
+        missing_original_row
+    )
+
+
 def test_reading_list_separates_edition_and_original_languages(
     tmp_path: Path,
 ) -> None:
