@@ -361,6 +361,23 @@ def test_contributor_series_and_reading_list_detail_pages_include_works_charts(
         assert page.index(chart_panel.group()) < page.index(works_table.group())
 
 
+def test_contributor_detail_page_lists_books(tmp_path: Path) -> None:
+    """List books containing works by the contributor."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    page = (output / 'contributor.freida_mcfadden.html').read_text(
+        encoding='utf-8'
+    )
+
+    assert 'Books with this contributor' in page
+    assert (
+        'data-href="book.freida_mcfadden__the_housemaids_wedding.html"' in page
+    )
+
+
 def test_isbn_details_popup_includes_translators_illustrators_and_language(
     tmp_path: Path,
 ) -> None:
