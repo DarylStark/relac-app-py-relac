@@ -62,7 +62,7 @@
         }
     </script>
     <link rel='stylesheet' href="static/style.css" />
-    {% if active_page == "literary-analysis-locations" and work.setting.location_objs | selectattr("latitude", "ne", none) | list %}
+    {% if active_page == "literary-analysis-locations" and work.setting.location_objs | selectattr("latitude", "ne", none) | selectattr("longitude", "ne", none) | list %}
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     {% endif %}
 </head>
@@ -165,7 +165,7 @@
     <script src="static/literary-analysis-menu.js" defer></script>
     <script src="static/literary-analysis-read-status.js" defer></script>
     {% endif %}
-    {% if active_page == "literary-analysis-locations" and work.setting.location_objs | selectattr("latitude", "ne", none) | list %}
+    {% if active_page == "literary-analysis-locations" and work.setting.location_objs | selectattr("latitude", "ne", none) | selectattr("longitude", "ne", none) | list %}
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
     <script src="static/literary-analysis-locations-map.js" defer></script>
     {% endif %}
