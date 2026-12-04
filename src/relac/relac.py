@@ -158,6 +158,17 @@ class Relac:
 
         # Index page
         template = env.get_template(metadata.index_template)
+        relac_config = self.database.get_relac_config()
+        borrowed_loans = []
+        if relac_config.owner_obj is not None:
+            borrowed_loans = [
+                (book, book_owner, loan)
+                for book in self.database.get_all_values(Book)
+                for book_owner in book.owners
+                for loan in book_owner.loans
+                if loan.loaned_to_obj is relac_config.owner_obj
+                and loan.returned_on is None
+            ]
         html = template.render(
             db=self.database,
             models=relac_models,
@@ -168,7 +179,8 @@ class Relac:
                 for session in self.database.get_all_values(ReadingSession)
                 if session.state in (ReadingState.READING, ReadingState.PAUSED)
             ],
-            relac=self.database.get_relac_config(),
+            relac=relac_config,
+            borrowed_loans=borrowed_loans,
         )
         out_path = output / 'index.html'
         out_path.write_text(html)

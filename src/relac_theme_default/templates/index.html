@@ -3,6 +3,7 @@
 
 {% from "_entity_link.html" import entity_link %}
 {% from "_work_table.html" import work_table %}
+{% from "_owner_loan_table.html" import owner_loan_table %}
 
 {% block content %}
     <div class="statistics">
@@ -118,6 +119,10 @@
                 <p>No active challenges.</p>
             {% endif %}
         </div>
+
+        {% if relac.owner_obj %}
+            {{ owner_loan_table("Books borrowed by " ~ relac.owner_obj.name, "From", borrowed_loans, true, "No active loans.") }}
+        {% endif %}
 
         {% for reading_list in relac.dashboard_lists_objs %}
             {{ work_table(reading_list.combined_works, show_order=true, title=reading_list.name, title_link=(reading_list.id ~ ".html") if reading_list.id else none, table_id="dashboard-reading-list-" ~ loop.index, show_work_edition=true, show_note=true) }}

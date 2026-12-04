@@ -178,6 +178,14 @@ def test_owner_detail_page_shows_borrowed_and_lent_books(
         '          loaned_on: 2026-01-02\n'
         '          due_date: 2026-01-30\n'
         '          returned_on: 2026-01-29\n'
+        'book.borrowed_active:\n'
+        '  title: Active borrowed book\n'
+        '  owners:\n'
+        '    - owner: owner.library\n'
+        '      loans:\n'
+        '        - loaned_to: owner.daryl\n'
+        '          loaned_on: 2026-02-02\n'
+        '          due_date: 2026-02-20\n'
         'book.lent:\n'
         '  title: Lent book\n'
         '  owners:\n'
@@ -193,6 +201,21 @@ def test_owner_detail_page_shows_borrowed_and_lent_books(
     relac.import_data()
     output = tmp_path / 'output'
     relac.create_static_webpage('relac_theme_default', output)
+
+    index_page = (output / 'index.html').read_text(encoding='utf-8')
+    homepage_table_match = re.search(
+        r'<table id="borrowed-loans-table".*?</table>',
+        index_page,
+        re.DOTALL,
+    )
+    assert homepage_table_match is not None
+    homepage_table = homepage_table_match.group()
+    assert 'Active borrowed book' in homepage_table
+    assert 'Borrowed book' not in homepage_table
+    assert '2026-02-02' in homepage_table
+    assert '2026-01-29' not in homepage_table
+    assert '<td>Returned</td>' not in homepage_table
+    assert 'Active' in homepage_table
 
     owner_page = (output / 'owner.daryl.html').read_text(encoding='utf-8')
     borrowed_table_match = re.search(
@@ -1442,6 +1465,17 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     assert (
         '<h2><a href="reading-challenges.html">Reading challenges</a></h2>'
         in index_page
+    )
+    borrowed_table = re.search(
+        r'<table id="borrowed-loans-table".*?</table>',
+        index_page,
+        re.DOTALL,
+    )
+    assert borrowed_table is None
+    assert '2026-09-01' not in index_page
+    assert 'No active loans.' in index_page
+    assert index_page.index('Books borrowed by') < index_page.index(
+        'id="dashboard-reading-list-1"'
     )
     assert (
         '<h3 class="table-card-title"><a href="reading_list.'

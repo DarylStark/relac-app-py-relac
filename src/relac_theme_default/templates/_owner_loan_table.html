@@ -1,0 +1,70 @@
+{% from "_entity_link.html" import entity_link %}
+
+{% macro owner_loan_table(title, counterparty_label, loans, incoming, empty_message="No loan history recorded.") %}
+<div class="card table-card">
+  <header class="table-card-header">
+    <h3 class="table-card-title">{{ title }}</h3>
+    <div class="table-card-actions"></div>
+  </header>
+  {% if loans %}
+    <div class="table-scroll">
+      <table id="{{ 'borrowed-loans-table' if incoming else 'lent-loans-table' }}" class="resources" data-sortable>
+        <thead>
+          <tr>
+            <th scope="col">Book</th>
+            <th scope="col">{{ counterparty_label }}</th>
+            <th scope="col" data-sort-type="date" data-filter-type="date">Loaned on</th>
+            <th scope="col" data-sort-type="date" data-filter-type="date">Due back</th>
+            <th scope="col" data-sort-type="date" data-filter-type="date">Returned on</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book, book_owner, loan in loans %}
+            <tr>
+              <td>{{ entity_link(book, book.title) }}</td>
+              <td>
+                {% if incoming %}
+                  {% if book_owner.owner_obj %}
+                    {{ entity_link(book_owner.owner_obj, book_owner.owner_obj.name) }}
+                  {% else %}
+                    {{ book_owner.owner }}
+                  {% endif %}
+                {% elif loan.loaned_to_obj %}
+                  {{ entity_link(loan.loaned_to_obj, loan.loaned_to_obj.name) }}
+                {% else %}
+                  {{ loan.loaned_to }}
+                {% endif %}
+              </td>
+              <td data-sort-value="{{ loan.loaned_on.isoformat() if loan.loaned_on else '' }}" data-filter-values='{{ ([loan.loaned_on.isoformat()] if loan.loaned_on else [""]) | tojson }}'>
+                {% if loan.loaned_on %}
+                  <time datetime="{{ loan.loaned_on.isoformat() }}" data-local-date>{{ loan.loaned_on }}</time>
+                {% else %}
+                  Unspecified
+                {% endif %}
+              </td>
+              <td data-sort-value="{{ loan.due_date.isoformat() if loan.due_date else '' }}" data-filter-values='{{ ([loan.due_date.isoformat()] if loan.due_date else [""]) | tojson }}'>
+                {% if loan.due_date %}
+                  <time datetime="{{ loan.due_date.isoformat() }}" data-local-date>{{ loan.due_date }}</time>
+                {% else %}
+                  Unspecified
+                {% endif %}
+              </td>
+              <td data-sort-value="{{ loan.returned_on.isoformat() if loan.returned_on else '' }}" data-filter-values='{{ ([loan.returned_on.isoformat()] if loan.returned_on else [""]) | tojson }}'>
+                {% if loan.returned_on %}
+                  <time datetime="{{ loan.returned_on.isoformat() }}" data-local-date>{{ loan.returned_on }}</time>
+                {% else %}
+                  Not returned
+                {% endif %}
+              </td>
+              <td>{{ "Returned" if loan.returned_on else "Active" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>{{ empty_message }}</p>
+  {% endif %}
+</div>
+{% endmacro %}

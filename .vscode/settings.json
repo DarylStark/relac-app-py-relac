@@ -61,6 +61,8 @@
         "/^python3 -m http\\.server 8769 --directory /tmp/relac-contributor-chart$/": {
             "approve": true,
             "matchCommandLine": true
-        }
+        },
+        "/home/developer/.local/bin/ruff": true,
+        ".venv/bin/ty": true
     }
 }
