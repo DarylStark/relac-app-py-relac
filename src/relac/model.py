@@ -1135,28 +1135,28 @@ class Work(LabelledResource):
         if any(
             edition.reading_state == ReadingState.FINISHED
             for edition in self.edition_objs
-            if edition.edition_type != WorkEditionType.ABRIGED
+            if edition.edition_type != WorkEditionType.ABRIDGED
         ):
             return ReadingState.FINISHED
 
         if any(
             edition.reading_state == ReadingState.READING
             for edition in self.edition_objs
-            if edition.edition_type != WorkEditionType.ABRIGED
+            if edition.edition_type != WorkEditionType.ABRIDGED
         ):
             return ReadingState.READING
 
         if any(
             edition.reading_state == ReadingState.PAUSED
             for edition in self.edition_objs
-            if edition.edition_type != WorkEditionType.ABRIGED
+            if edition.edition_type != WorkEditionType.ABRIDGED
         ):
             return ReadingState.PAUSED
 
         if any(
             edition.reading_state == ReadingState.DID_NOT_FINISH
             for edition in self.edition_objs
-            if edition.edition_type != WorkEditionType.ABRIGED
+            if edition.edition_type != WorkEditionType.ABRIDGED
         ):
             return ReadingState.DID_NOT_FINISH
 
@@ -1190,8 +1190,15 @@ class WorkEditionType(Enum):
     TRANSLATION = 'translation'
     REVISED = 'revised'  # Revised version
     UNCUT = 'uncut'  # Version without edit
-    ABRIGED = 'abriged'  # Summarized of simplified text
+    ABRIDGED = 'abridged'  # Summarized of simplified text
+    ABRIGED = 'abridged'
     ANNOTATED = 'annotated'  # With study notes
+
+    @classmethod
+    def _missing_(cls, value: object) -> 'WorkEditionType | None':
+        if value == 'abriged':
+            return cls.ABRIDGED
+        return None
 
 
 @register_model('work_edition')
