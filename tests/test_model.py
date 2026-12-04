@@ -105,6 +105,13 @@ def test_location_coordinates_must_be_a_pair(
         )
 
 
+def test_work_edition_type_uses_abridged_spelling() -> None:
+    """Use the corrected value while accepting the previous spelling."""
+    assert WorkEditionType.ABRIDGED.value == 'abridged'
+    assert WorkEditionType.ABRIGED is WorkEditionType.ABRIDGED
+    assert WorkEditionType('abriged') is WorkEditionType.ABRIDGED
+
+
 def test_book_counts_read_abridged_work_edition() -> None:
     """An abridged edition counts as read for its containing book."""
     work = Work(id='work.test', title='Test Work', authors=[])
@@ -112,7 +119,7 @@ def test_book_counts_read_abridged_work_edition() -> None:
         id='work_edition.test',
         title='Abridged Edition',
         work='work.test',
-        edition_type=WorkEditionType.ABRIGED,
+        edition_type=WorkEditionType.ABRIDGED,
         work_obj=work,
         reading_session_objs=[
             ReadingSession(
@@ -141,7 +148,7 @@ def test_book_does_not_count_abridged_edition_in_another_book() -> None:
         id='work_edition.read',
         title='Abridged Edition',
         work='work.test',
-        edition_type=WorkEditionType.ABRIGED,
+        edition_type=WorkEditionType.ABRIDGED,
         work_obj=work,
         reading_session_objs=[
             ReadingSession(
