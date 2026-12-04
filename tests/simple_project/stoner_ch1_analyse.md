@@ -1,4 +1,6 @@
-The analysis for the first chapter:
+The analysis for the first chapter is as follows.
+
+First another paragraph.
 
 **does a lot**
 

@@ -2938,6 +2938,7 @@ div.content .literary-analysis-layout > .card:not(.small)
     max-width: 78ch;
     color: var(--text);
     font-size: 15px;
+    font-weight: 400;
     line-height: 1.7;
 }
 
