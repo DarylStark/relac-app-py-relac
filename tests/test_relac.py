@@ -148,8 +148,58 @@ def test_generates_book_owner_detail_page(tmp_path: Path) -> None:
     )
     assert no_link_row is not None
     cells = re.findall(r'<td>(.*?)</td>', no_link_row.group(1), re.DOTALL)
-    assert len(cells) == 5
+    assert len(cells) == 6
     assert not cells[-1].strip()
+
+
+def test_ownership_note_appears_in_book_and_owner_tables(
+    tmp_path: Path,
+) -> None:
+    """Display an ownership note in both related tables."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'main.yml').write_text(
+        'relac:\n  title: Test Library\n  owner: owner.daryl\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'owners.yml').write_text(
+        'owner.daryl:\n  name: Daryl\nowner.library:\n  name: Library\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'books.yml').write_text(
+        'book.stoner:\n'
+        '  title: Stoner\n'
+        '  owners:\n'
+        '    - owner: owner.library\n'
+        '      note: Page 6 is missing.\n'
+        '      link:\n'
+        '        title: Ownership record\n'
+        '        url: https://example.com/ownership\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    book_page = (output / 'book.stoner.html').read_text(encoding='utf-8')
+    owner_page = (output / 'owner.library.html').read_text(encoding='utf-8')
+    ownership_page = (output / 'book_owner.book.stoner.0.html').read_text(
+        encoding='utf-8'
+    )
+    assert '<th scope="col">Note</th>' in book_page
+    assert 'Page 6 is missing.' in book_page
+    assert '<th scope="col">Note</th>' in owner_page
+    assert '<th scope="col">Ownership link</th>' in owner_page
+    assert 'Page 6 is missing.' in owner_page
+    assert (
+        'href="https://example.com/ownership" target="_blank" '
+        'rel="noopener noreferrer">Ownership record</a>'
+    ) in owner_page
+    assert 'data-href="book_owner.book.stoner.0.html"' in owner_page
+    assert '<dt>Note</dt>' in ownership_page
+    assert 'Page 6 is missing.' in ownership_page
 
 
 def test_owner_detail_page_shows_borrowed_and_lent_books(

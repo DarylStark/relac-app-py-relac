@@ -1530,6 +1530,7 @@ class BookOwner(BaseModel):
     owner: str
     location: str | None = None
     since: date | None = None
+    note: str | None = None
     loans: list[BookOwnerLoan] = Field(default_factory=list)
     link: Link | None = None
 
