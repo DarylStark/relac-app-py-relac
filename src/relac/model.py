@@ -1195,7 +1195,7 @@ class WorkEditionType(Enum):
     ANNOTATED = 'annotated'  # With study notes
 
     @classmethod
-    def _missing_(cls, value: object) -> 'WorkEditionType | None':
+    def _missing_(cls, value: object) -> WorkEditionType | None:
         if value == 'abriged':
             return cls.ABRIDGED
         return None
