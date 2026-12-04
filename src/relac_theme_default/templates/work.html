@@ -49,9 +49,9 @@
           <div class="detail-fact">
             <dt>Series</dt>
             <dd>
-                {% for series in work.series_objs %}
+                <span>{% for series in work.series_objs -%}
                   {% if not loop.first %}, {% endif %}{{ entity_link(series, series.name) }}
-                {% endfor %}
+                {%- endfor %}</span>
             </dd>
           </div>
           {% endif %}

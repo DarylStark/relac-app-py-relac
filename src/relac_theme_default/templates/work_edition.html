@@ -38,9 +38,9 @@
             <dd>
               {{ entity_link(work_edition.work_obj, work_edition.work_obj.title) }}
               <span class="detail-small">
-                {% for author in work_edition.work_obj.author_objs %}
+                {% for author in work_edition.work_obj.author_objs -%}
                   {% if not loop.first %}, {% endif %}{{ entity_link(author, author.name) }}
-                {% endfor %}
+                {%- endfor %}
               </span>
             </dd>
           </div>
@@ -54,9 +54,9 @@
             <dt>Illustrators</dt>
             <dd>
               {% if work_edition.illustrator_objs %}
-                {% for illustrator in work_edition.illustrator_objs %}
+                <span>{% for illustrator in work_edition.illustrator_objs -%}
                   {% if not loop.first %}, {% endif %}{{ entity_link(illustrator, illustrator.name) }}
-                {% endfor %}
+                {%- endfor %}</span>
               {% else %}
                 Unspecified
               {% endif %}
@@ -66,9 +66,9 @@
             <dt>Translators</dt>
             <dd>
               {% if work_edition.translator_objs %}
-                {% for translator in work_edition.translator_objs %}
+                <span>{% for translator in work_edition.translator_objs -%}
                   {% if not loop.first %}, {% endif %}{{ entity_link(translator, translator.name) }}
-                {% endfor %}
+                {%- endfor %}</span>
               {% else %}
                 Unspecified
               {% endif %}
