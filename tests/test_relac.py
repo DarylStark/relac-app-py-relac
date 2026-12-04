@@ -9,6 +9,65 @@ from relac.relac import Relac
 from relac.yaml_repo_loader import YamlRepoLoader
 
 
+def test_work_edition_metadata_keeps_comma_lists_together(
+    tmp_path: Path,
+) -> None:
+    """Render comma-separated translator and illustrator lists inline."""
+    repo_path = tmp_path / 'repo'
+    repo_path.mkdir()
+    (repo_path / 'main.yml').write_text(
+        'relac:\n  title: Test Library\n  owner: owner.test\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'owners.yml').write_text(
+        'owner.test:\n  name: Test Owner\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'contributors.yml').write_text(
+        'contributor.translator_one:\n  name: Translator One\n'
+        'contributor.translator_two:\n  name: Translator Two\n'
+        'contributor.illustrator_one:\n  name: Illustrator One\n'
+        'contributor.illustrator_two:\n  name: Illustrator Two\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'works.yml').write_text(
+        'work.example:\n  title: Example Work\n  authors: []\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'work_editions.yml').write_text(
+        'work_edition.example:\n'
+        '  title: Example Edition\n'
+        '  work: work.example\n'
+        '  translators:\n'
+        '    - contributor.translator_one\n'
+        '    - contributor.translator_two\n'
+        '  illustrators:\n'
+        '    - contributor.illustrator_one\n'
+        '    - contributor.illustrator_two\n',
+        encoding='utf-8',
+    )
+
+    relac = Relac(YamlRepoLoader(repo_path))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+    page = (output / 'work_edition.example.html').read_text(
+        encoding='utf-8',
+    )
+
+    for metadata, first, second in (
+        ('Translators', 'translator_one', 'translator_two'),
+        ('Illustrators', 'illustrator_one', 'illustrator_two'),
+    ):
+        pattern = (
+            rf'<dt>{metadata}</dt>\s*<dd>\s*<span>'
+            rf'<a href="contributor\.{first}\.html">[^<]+</a>, '
+            rf'<a href="contributor\.{second}\.html">[^<]+</a>'
+            rf'</span>\s*</dd>'
+        )
+        assert re.search(pattern, page) is not None
+
+
 def test_label_color_is_rendered_on_resource_pages(tmp_path: Path) -> None:
     """Use a label's optional CSS color for resource-page label pills."""
     repo_path = tmp_path / 'repo'
