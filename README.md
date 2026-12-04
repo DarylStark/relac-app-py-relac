@@ -10,7 +10,9 @@ owners:
 ```
 
 For ownership details, use an object with an `owner` ID. The optional `since`
-date, `loans` history, and one optional `link` can be recorded for each owner.
+date, `note`, `loans` history, and one optional `link` can be recorded for each
+owner. The note is displayed in the book's ownership table and the owner's
+books table.
 Each loan records the borrower, loan date, due date, and optional return date.
 Loans without a `returned_on` date are treated as active.
 Active loan recipients contribute to the book's availability, while the
@@ -20,6 +22,7 @@ existing availability aggregation still gives precedence to a better status.
 owners:
   - owner: owner.daryl
     since: 2024-05-01
+    note: Pages 6-7 are missing.
     loans:
       - loaned_to: owner.library
         loaned_on: 2026-01-02

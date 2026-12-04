@@ -50,7 +50,11 @@
       ("works-read", "Works read"),
       ("rating", "Rating"),
   ], {"works": "Work editions per book"}) }}
-  {{ book_table(owner.book_objs, "Books owned by " ~ owner.name) }}
+  {{ book_table(
+      owner.book_objs,
+      "Books owned by " ~ owner.name,
+      ownership_owner=owner
+  ) }}
   {{ owner_loan_table("Books borrowed by " ~ owner.name, "From", borrowed_loans, true) }}
   {{ owner_loan_table("Books lent by " ~ owner.name, "To", lent_loans, false) }}
   {{ detail_links(owner.links) }}

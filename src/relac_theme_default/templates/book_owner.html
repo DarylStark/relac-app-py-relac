@@ -38,6 +38,12 @@
           <dt>Owned since</dt>
           <dd>{{ book_owner.since if book_owner.since else "Unspecified" }}</dd>
         </div>
+        {% if book_owner.note %}
+        <div class="detail-fact">
+          <dt>Note</dt>
+          <dd>{{ book_owner.note }}</dd>
+        </div>
+        {% endif %}
       </dl>
     </section>
   </div>

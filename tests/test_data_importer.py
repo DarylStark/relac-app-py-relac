@@ -49,6 +49,7 @@ def test_importing_book_owners_with_legacy_and_detailed_data() -> None:
                     {
                         'owner': 'owner.library',
                         'since': '2024-05-01',
+                        'note': 'Page 6 is missing.',
                         'loaned_to': 'owner.daryl',
                         'loaned_on': '2024-10-01',
                         'due_date': '2024-10-15',
@@ -74,6 +75,7 @@ def test_importing_book_owners_with_legacy_and_detailed_data() -> None:
     assert book.owners[0].owner_obj is db.get_all(Owner)['owner.daryl']
     assert detailed_ownership.since is not None
     assert detailed_ownership.since.isoformat() == '2024-05-01'
+    assert detailed_ownership.note == 'Page 6 is missing.'
     assert legacy_loan.loaned_to == 'owner.daryl'
     assert legacy_loan.loaned_to_obj is borrower
     assert legacy_loan.loaned_on is not None

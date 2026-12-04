@@ -199,6 +199,10 @@ book.john_williams__stoner__vintage_classic_red_spine:
   owners:
     - owner: owner.library
       location: book_location.home_bookshelf
+      note: Slightly worn cover.
+      link:
+        title: Library catalog record
+        url: https://example.com/library/stoner
       loans:
         - loaned_to: owner.daryl
           loaned_on: 2026-09-01
@@ -217,6 +221,7 @@ book.john_williams__stoner__epub_drm:
   owners:
     - owner: owner.daryl
       location: book_location.ebook_library
+      note: Includes my reading highlights.
       loans:
         - loaned_to: owner.example_borrower
           loaned_on: 2026-11-20
@@ -230,6 +235,10 @@ book.john_williams__stoner__audiobook:
   owners:
     - owner: owner.daryl
       location: book_location.audiobook_library
+      note: Downloaded for the road trip.
+      link:
+        title: Audiobook receipt
+        url: https://example.com/audiobooks/stoner
 
 book.john_williams__stoner__web:
   title: Stoner online edition
