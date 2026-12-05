@@ -793,6 +793,55 @@ def test_isbn_details_popup_handles_isbn13_without_isbn10(
     assert book_page.count('Not available') == 2
 
 
+def test_structured_character_names_in_static_pages(tmp_path: Path) -> None:
+    """Render, sort and index structured names throughout the site."""
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+    (repo / 'main.yml').write_text(
+        'relac:\n  title: Test Library\n'
+        'contributor.author:\n  name: Author\n'
+        'character.anna:\n'
+        '  first_name: Anna\n  patronymic: Ivanovna\n'
+        '  last_name: Smirnova\n  maiden_name: Petrova\n'
+        '  titles: [Dr.]\n  nicknames: [Anya]\n'
+        'character.plato:\n  first_name: Plato\n'
+        'work.example:\n  title: Example\n  authors: [contributor.author]\n'
+        '  characters:\n    - character: character.anna\n'
+        '      note: A note.\n'
+        '  narrator:\n    perspective: third-person-limited\n'
+        '    character: character.anna\n'
+        'quote.example:\n  quote: Hello\n  contributor: contributor.author\n'
+        '  character: character.anna\n  work: work.example\n',
+        encoding='utf-8',
+    )
+    relac = Relac(YamlRepoLoader(repo))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    index = (output / 'characters.html').read_text(encoding='utf-8')
+    assert 'data-sort-value="Smirnova"' in index
+    assert 'data-sort-value="Plato"' in index
+    assert 'Dr. Anna Ivanovna Smirnova' in index
+    detail = (output / 'character.anna.html').read_text(encoding='utf-8')
+    assert 'Dr. Anna Ivanovna Smirnova' in detail
+    assert '<dd>Petrova</dd>' in detail
+    analysis = (
+        output / 'literary_analysis_characters.work.example.html'
+    ).read_text(encoding='utf-8')
+    assert 'data-sort-value="Smirnova"' in analysis
+    assert analysis.count('Dr. Anna Ivanovna Smirnova') >= 2
+    quotes = (output / 'literary_analysis_quotes.work.example.html').read_text(
+        encoding='utf-8'
+    )
+    assert 'Dr. Anna Ivanovna Smirnova' in quotes
+    search = json.loads((output / 'search-index.json').read_text())
+    entry = next(item for item in search['items'] if item['type'] == 'Character')
+    assert entry['title'] == 'Dr. Anna Ivanovna Smirnova'
+    assert 'Petrova' in entry['searchText']
+    assert 'Anya' in entry['searchText']
+
+
 def test_character_and_location_detail_breadcrumbs(tmp_path: Path) -> None:
     """Include the character or location index in detail breadcrumbs."""
     relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))

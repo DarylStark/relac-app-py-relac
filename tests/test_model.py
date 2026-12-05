@@ -49,9 +49,79 @@ def test_work_part_titles_resolve_from_part_numbers() -> None:
 
 def test_character_nicknames_default_to_empty_list() -> None:
     """Characters without nicknames have an empty nickname list."""
-    character = Character(id='character.test', name='Test Character')
+    character = Character(id='character.test', first_name='Test')
 
     assert character.nicknames == []
+    assert character.titles == []
+
+
+@pytest.mark.parametrize(
+    ('data', 'full_name', 'formal_name'),
+    [
+        ({'first_name': 'Plato'}, 'Plato', 'Plato'),
+        (
+            {
+                'first_name': 'Jan',
+                'middle_names': ' Willem ',
+                'surname_prefix': 'van der',
+                'last_name': 'Berg',
+            },
+            'Jan Willem van der Berg',
+            'van der Berg',
+        ),
+        (
+            {
+                'first_name': 'Tony',
+                'middle_names': 'Edward',
+                'last_name': 'Stark',
+                'titles': ['Dr.'],
+            },
+            'Dr. Tony Edward Stark',
+            'Dr. Stark',
+        ),
+        (
+            {
+                'first_name': 'Anna',
+                'patronymic': 'Ivanovna',
+                'last_name': 'Smirnova',
+                'titles': ['Dr.'],
+            },
+            'Dr. Anna Ivanovna Smirnova',
+            'Anna Ivanovna',
+        ),
+        (
+            {'first_name': '  A  ', 'middle_names': ' ', 'last_name': ' B '},
+            'A B',
+            'B',
+        ),
+    ],
+)
+def test_character_names(
+    data: dict, full_name: str, formal_name: str
+) -> None:
+    """Format and serialize structured character names."""
+    character = Character.model_validate(data)
+    assert character.full_name == full_name
+    assert character.formal_name == formal_name
+    assert character.model_dump()['full_name'] == full_name
+    assert character.model_dump()['formal_name'] == formal_name
+
+
+def test_character_legacy_name() -> None:
+    """Accept legacy names while rejecting ambiguous or missing names."""
+    character = Character.model_validate(
+        {'name': 'Edith Elaine Bostwick'}, extra='forbid'
+    )
+    assert character.first_name == 'Edith'
+    assert character.last_name == 'Elaine Bostwick'
+    assert character.full_name == 'Edith Elaine Bostwick'
+    assert Character.model_validate({'name': 'Plato'}).last_name is None
+    with pytest.raises(ValidationError):
+        Character.model_validate({}, extra='forbid')
+    with pytest.raises(ValidationError):
+        Character.model_validate(
+            {'name': 'Old Name', 'first_name': 'New'}, extra='forbid'
+        )
 
 
 def test_location_coordinates_are_optional_and_bounded() -> None:

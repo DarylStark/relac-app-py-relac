@@ -11,17 +11,23 @@
   {{ breadcrumbs([
       ("Works", "works.html"),
       ("Characters", "characters.html"),
-      (character.name, none)
+      (character.full_name, none)
   ]) }}
   <div class="card">
     <section class="detail-summary" aria-labelledby="detail-title">
       <div class="detail-summary-header">
-        <div>
+        <div class="detail-fact">
           <p class="detail-kind">Character</p>
-          <h3 id="detail-title">{{ character.name | e }}</h3>
+          <h3 id="detail-title">{{ character.full_name | e }}</h3>
         </div>
       </div>
       <dl class="detail-metadata">
+        {% if character.maiden_name %}
+        <div>
+          <dt>Maiden name</dt>
+          <dd>{{ character.maiden_name | e }}</dd>
+        </div>
+        {% endif %}
         {% if character.nicknames %}
         <div class="detail-fact">
           <dt>Nicknames</dt>

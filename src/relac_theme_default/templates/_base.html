@@ -10,7 +10,7 @@
     {% elif active_page == "locations" %}
         {% set page_title = ("Location: " ~ location.name) if location is defined else "Locations" %}
     {% elif active_page == "character" %}
-        {% set page_title = ("Character: " ~ character.name) if character is defined else "Character" %}
+        {% set page_title = ("Character: " ~ character.full_name) if character is defined else "Character" %}
     {% elif active_page == "labels" %}
         {% set page_title = ("Label: " ~ label.name) if label is defined else "Labels" %}
     {% elif active_page == "books" %}

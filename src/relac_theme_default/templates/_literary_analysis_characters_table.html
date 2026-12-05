@@ -25,20 +25,20 @@
         {% set character_age = character.birthdate | age(character.deceased_date) if character.birthdate and character.deceased_date else none %}
         {% set row_group = "character-" ~ loop.index %}
         <tr data-row-group="{{ row_group }}"{% if work_character.note %} class="character-with-note"{% endif %}>
-          <td data-sort-value="{{ character.name | e }}" data-filter-values='{{ [character.name] | tojson }}'>
+          <td data-sort-value="{{ (character.last_name or character.first_name) | e }}" data-filter-values='{{ [character.full_name] | tojson }}'>
             {% if work_character.note %}
             <button class="character-note-toggle" type="button" data-row-detail-toggle
-              data-character-name="{{ character.name | e }}"
+              data-character-name="{{ character.full_name | e }}"
               aria-expanded="false"
               aria-controls="character-note-{{ loop.index }}"
-              aria-label="Expand note for {{ character.name | e }}"
-              title="Expand note for {{ character.name | e }}">
+              aria-label="Expand note for {{ character.full_name | e }}"
+              title="Expand note for {{ character.full_name | e }}">
               <span class="character-note-toggle-icon" aria-hidden="true">+</span>
             </button>
             {% else %}
             <span class="character-note-toggle-spacer" aria-hidden="true"></span>
             {% endif %}
-            <a href="{{ character.id }}.html">{{ character.name | e }}</a>
+            <a href="{{ character.id }}.html">{{ character.full_name | e }}</a>
           </td>
           <td data-filter-values='{{ character.nicknames | tojson }}'>{{ character.nicknames | map("e") | join(", ") }}</td>
           <td>

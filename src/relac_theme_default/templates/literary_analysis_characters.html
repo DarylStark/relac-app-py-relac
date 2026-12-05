@@ -32,7 +32,7 @@
             <dt>Character</dt>
             <dd>
               {% if narrator.character_obj %}
-              <a href="{{ narrator.character_obj.id }}.html">{{ narrator.character_obj.name | e }}</a>
+              <a href="{{ narrator.character_obj.id }}.html">{{ narrator.character_obj.full_name | e }}</a>
               {% else %}
               {{ narrator.character | e }}
               {% endif %}
