@@ -20,13 +20,9 @@ the first name and patronymic when present, otherwise the first title and
 surname, including its prefix. Character tables sort by last name (or first
 name for a mononym).
 
-Existing `name` values remain supported. To migrate YAML files in place, back
-up the project and run `python -m relac.migrate_character_names PROJECT_PATH`.
-The migration splits the first word into `first_name` and the remainder into
-`last_name`, preserving the display name but not guessing middle names,
-titles, or surname prefixes. Review and adjust the resulting fields manually.
-Files containing conflicting old and new name fields are rejected; files
-already processed before such an error are not rolled back.
+Existing `name` values remain supported: the first word is treated as
+`first_name` and the remainder as `last_name`, without guessing middle names,
+titles, or surname prefixes.
 
 ## Book ownership
 
