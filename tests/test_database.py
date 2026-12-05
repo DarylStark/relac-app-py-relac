@@ -282,7 +282,7 @@ def test_reading_list_item_derives_work_from_resolved_edition() -> None:
 def test_resolving_nested_work_character_relationships() -> None:
     """Resolve character IDs and the owning work for nested appearances."""
     db = Database()
-    character = Character(id='character.test', name='Test Character')
+    character = Character(id='character.test', first_name='Test')
     work_character = WorkCharacter(character='character.test')
     work = Work(
         id='work.test',

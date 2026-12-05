@@ -15,7 +15,7 @@
         <span class="literary-quote-work">Work: <a href="{{ quote.work_obj.id }}.html">{{ quote.work_obj.title | e }}</a></span>
         {% endif %}
         {% if quote.character_obj %}
-        <span class="literary-quote-character">Character: <a href="{{ quote.character_obj.id }}.html">{{ quote.character_obj.name | e }}</a></span>
+        <span class="literary-quote-character">Character: <a href="{{ quote.character_obj.id }}.html">{{ quote.character_obj.full_name | e }}</a></span>
         {% endif %}
         {% if quote.quote_date %}
         <time datetime="{{ quote.quote_date.isoformat() }}" data-local-date>{{ quote.quote_date }}</time>

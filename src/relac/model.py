@@ -12,6 +12,7 @@ from pydantic import (
     AnyHttpUrl,
     BaseModel,
     Field,
+    computed_field,
     field_validator,
     model_validator,
 )
@@ -575,11 +576,25 @@ class StorySetting(BaseModel):
     ]
 
 
+def split_character_name(name: str) -> tuple[str, str | None]:
+    """Split a legacy name into a first name and the remaining surname."""
+    parts = name.strip().split(maxsplit=1)
+    if not parts:
+        return '', None
+    return parts[0], parts[1] if len(parts) > 1 else None
+
+
 @register_model('character')
 class Character(ResourceBase):
     """A character in a story."""
 
-    name: str
+    first_name: str
+    middle_names: str | None = None
+    patronymic: str | None = None
+    surname_prefix: str | None = None
+    last_name: str | None = None
+    maiden_name: str | None = None
+    titles: list[str] = Field(default_factory=list)
     nicknames: list[str] = Field(default_factory=list)
     birthdate: date | None = None
     birthplace: str | None = None
@@ -591,11 +606,68 @@ class Character(ResourceBase):
     work_objs: list[Work] = Field(default_factory=list, exclude=True)
     quote_objs: list[Quote] = Field(default_factory=list, exclude=True)
 
+    @model_validator(mode='before')
+    @classmethod
+    def _migrate_legacy_name(cls, data: object) -> object:
+        """Accept legacy names without overwriting structured fields."""
+        if (
+            isinstance(data, dict)
+            and isinstance(data.get('name'), str)
+            and 'first_name' not in data
+            and 'last_name' not in data
+        ):
+            data = data.copy()
+            first_name, last_name = split_character_name(data.pop('name'))
+            data['first_name'] = first_name
+            if last_name is not None:
+                data['last_name'] = last_name
+        return data
+
+    @computed_field
+    @property
+    def full_name(self) -> str:
+        """Construct the character's display name."""
+        parts = [
+            *self.titles,
+            self.first_name,
+            self.middle_names,
+            self.patronymic,
+            self.surname_prefix,
+            self.last_name,
+        ]
+        return ' '.join(
+            ' '.join(part.split()) for part in parts if part and part.strip()
+        )
+
+    @computed_field
+    @property
+    def formal_name(self) -> str:
+        """Construct the character's formal address."""
+        if self.patronymic and self.patronymic.strip():
+            parts = [self.first_name, self.patronymic]
+        elif self.last_name and self.last_name.strip():
+            parts = [
+                self.titles[0] if self.titles else None,
+                self.surname_prefix,
+                self.last_name,
+            ]
+        else:
+            parts = [self.first_name]
+        return ' '.join(
+            ' '.join(part.split()) for part in parts if part and part.strip()
+        )
+
+    @override
+    def _get_title(self) -> str:
+        """Get the character's display name for search."""
+        return self.full_name
+
     @override
     def _get_details(self) -> list[str]:
         """Get the details for this object."""
         return [
             search_detail_for_str_list('Nicknames', self.nicknames),
+            search_detail('Maiden name', self.maiden_name),
             search_detail('Birthplace', self.birthplace),
             search_detail('Birth country', self.birthcountry),
             search_detail_for_obj_list('Works', 'title', self.work_objs),

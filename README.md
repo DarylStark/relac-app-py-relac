@@ -1,5 +1,29 @@
 # Relac
 
+## Character names
+
+Characters have a required `first_name` and optional `middle_names`,
+`patronymic`, `surname_prefix`, `last_name`, `maiden_name`, `titles`, and
+`nicknames`. Titles and nicknames are lists; the other name fields are strings.
+
+```yaml
+character.anna:
+  first_name: Anna
+  patronymic: Ivanovna
+  last_name: Smirnova
+  maiden_name: Petrova
+  nicknames: [Anya]
+```
+
+The display name combines titles and name components. Formal address uses
+the first name and patronymic when present, otherwise the first title and
+surname, including its prefix. Character tables sort by last name (or first
+name for a mononym).
+
+Existing `name` values remain supported: the first word is treated as
+`first_name` and the remainder as `last_name`, without guessing middle names,
+titles, or surname prefixes.
+
 ## Book ownership
 
 Books can keep the existing list of owner IDs:
