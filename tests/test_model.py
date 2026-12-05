@@ -96,9 +96,7 @@ def test_character_nicknames_default_to_empty_list() -> None:
         ),
     ],
 )
-def test_character_names(
-    data: dict, full_name: str, formal_name: str
-) -> None:
+def test_character_names(data: dict, full_name: str, formal_name: str) -> None:
     """Format and serialize structured character names."""
     character = Character.model_validate(data)
     assert character.full_name == full_name

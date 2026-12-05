@@ -836,7 +836,9 @@ def test_structured_character_names_in_static_pages(tmp_path: Path) -> None:
     )
     assert 'Dr. Anna Ivanovna Smirnova' in quotes
     search = json.loads((output / 'search-index.json').read_text())
-    entry = next(item for item in search['items'] if item['type'] == 'Character')
+    entry = next(
+        item for item in search['items'] if item['type'] == 'Character'
+    )
     assert entry['title'] == 'Dr. Anna Ivanovna Smirnova'
     assert 'Petrova' in entry['searchText']
     assert 'Anya' in entry['searchText']
