@@ -42,7 +42,38 @@
 </div>
 {% endmacro %}
 
-{% macro book_row(book, ownership_owner=None) %}
+{% macro owner_book_table(books, owner, title) %}
+<div class="card table-card">
+    <header class="table-card-header">
+        <h3 class="table-card-title">{{ title }}</h3>
+        <div class="table-card-actions"></div>
+    </header>
+    <div class="table-scroll">
+        <table id="books-table" class="resources" data-sortable>
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Author</th>
+                    <th scope="col" class="right fit-content">ISBN</th>
+                    <th scope="col">Medium and format</th>
+                    <th scope="col">Location</th>
+                    <th scope="col" data-sort-type="date" data-filter-type="date">Since</th>
+                    <th scope="col">Loaned to</th>
+                    <th scope="col">Ownership link</th>
+                    <th scope="col">Note</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books %}
+                    {{ book_row(book, owner, owner_table=true) }}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro book_row(book, ownership_owner=None, owner_table=false) %}
 {% set book_medium = book.medium.value %}
 {% set book_format = book.format.value %}
 {% set book_publisher = book.publisher_obj.name if book.publisher_obj else '' %}
@@ -52,6 +83,16 @@
 {% set medium_values = [book.medium.value | enum_label, book_format | enum_label] %}
 {% set medium_filter_groups = {"Medium": [book.medium.value | enum_label], "Format": [book_format | enum_label]} %}
 {% set language_values = book.languages | map("language") | list %}
+{% if owner_table %}
+{% set book_authors = [] %}
+{% for work_edition in book.work_edition_objs %}
+    {% if work_edition.work_obj %}
+        {% for author in work_edition.work_obj.author_objs %}
+            {% if author not in book_authors %}{% set _ = book_authors.append(author) %}{% endif %}
+        {% endfor %}
+    {% endif %}
+{% endfor %}
+{% endif %}
 {% set book_illustrators = [] %}
 {% set book_translators = [] %}
 {% for work_edition in book.work_edition_objs %}
@@ -97,7 +138,76 @@
 {% if ownership_entry.value %}
 {% set row_href = "book_owner." ~ book.id ~ "." ~ ownership_entry.index ~ ".html" %}
 {% endif %}
+{% set ownership_loan_values = [] %}
+{% if owner_table and ownership_entry.value %}
+    {% if ownership_entry.value.active_loans %}
+        {% for loan in ownership_entry.value.active_loans %}
+            {% set loaned_to = loan.loaned_to_obj.name if loan.loaned_to_obj else loan.loaned_to %}
+            {% if loaned_to not in ownership_loan_values %}{% set _ = ownership_loan_values.append(loaned_to) %}{% endif %}
+        {% endfor %}
+    {% elif ownership_entry.value.loans %}
+        {% set _ = ownership_loan_values.append("No active loan") %}
+    {% else %}
+        {% set _ = ownership_loan_values.append("Not loaned") %}
+    {% endif %}
+{% endif %}
 <tr data-href="{{ row_href }}" data-chart-values='{{ chart_values | tojson }}' data-chart-qualifier="{{ book.medium.value | enum_label }}, {{ book_format | enum_label }}{% if language_values %}, {{ language_values | join(', ') }}{% endif %}">
+{% if owner_table %}
+    <td>{{ book.title }}</td>
+    <td data-filter-values='{{ book_authors | map(attribute="name") | list | tojson }}'>
+        {% for author in book_authors %}
+            {% if not loop.first %}, {% endif %}{{ entity_link(author, author.name) }}
+        {% endfor %}
+    </td>
+    <td class="right fit-content" data-filter-values='{{ ([book.isbn13 | isbn] if book.isbn13 is not none else [""]) | tojson }}'>
+        {% if book.isbn13 is not none %}
+            <pre>{{ book.isbn13 | isbn }}</pre>
+        {% endif %}
+    </td>
+    <td data-csv-label="Medium" data-sort-value="{{ book_medium }}" data-filter-values='{{ medium_values | tojson }}' data-filter-groups='{{ medium_filter_groups | tojson }}'>
+        {{ book.medium.value | enum_label }}
+        <span class="table-secondary-text" data-csv-label="Format">{{ book_format | enum_label }}</span>
+    </td>
+    <td data-filter-values='{{ ([ownership_entry.value.location_obj.name] if ownership_entry.value and ownership_entry.value.location_obj else [""]) | tojson }}'>
+        {% if ownership_entry.value and ownership_entry.value.location_obj %}
+            <a href="{{ ownership_entry.value.location_obj.id | e }}.html">{{ ownership_entry.value.location_obj.name | e }}</a>
+        {% endif %}
+    </td>
+    <td data-sort-value="{{ ownership_entry.value.since.isoformat() if ownership_entry.value and ownership_entry.value.since else '' }}" data-filter-values='{{ ([ownership_entry.value.since.isoformat()] if ownership_entry.value and ownership_entry.value.since else [""]) | tojson }}'>
+        {% if ownership_entry.value and ownership_entry.value.since %}
+            <time datetime="{{ ownership_entry.value.since.isoformat() }}" data-local-date>{{ ownership_entry.value.since }}</time>
+        {% endif %}
+    </td>
+    <td data-filter-values='{{ ownership_loan_values | tojson }}'>
+        {% if ownership_entry.value and ownership_entry.value.active_loans %}
+            {% for loan in ownership_entry.value.active_loans %}
+                <div>
+                    {% if loan.loaned_to_obj %}
+                        {{ entity_link(loan.loaned_to_obj, loan.loaned_to_obj.name) }}
+                    {% else %}
+                        {{ loan.loaned_to }}
+                    {% endif %}
+                    <span class="table-secondary-text">
+                        Loaned on {{ loan.loaned_on if loan.loaned_on else "Unspecified" }}
+                        · Due back {{ loan.due_date if loan.due_date else "Unspecified" }}
+                    </span>
+                </div>
+            {% endfor %}
+        {% elif ownership_entry.value and ownership_entry.value.loans %}
+            No active loan
+        {% elif ownership_entry.value %}
+            Not loaned
+        {% endif %}
+    </td>
+    <td data-filter-values='{{ ([ownership_entry.value.link.title] if ownership_entry.value and ownership_entry.value.link else [""]) | tojson }}'>
+        {% if ownership_entry.value and ownership_entry.value.link %}
+            <a href="{{ ownership_entry.value.link.url | e }}" target="_blank" rel="noopener noreferrer">{{ ownership_entry.value.link.title | e }}</a>
+        {% endif %}
+    </td>
+    <td data-filter-values='{{ ([ownership_entry.value.note] if ownership_entry.value and ownership_entry.value.note else [""]) | tojson }}'>
+        {{ ownership_entry.value.note if ownership_entry.value and ownership_entry.value.note else "" }}
+    </td>
+{% else %}
     <td>{{ book.title }}</td>
     {% if ownership_owner %}
     <td>{{ ownership_entry.value.note or "" if ownership_entry.value else "" }}</td>
@@ -178,5 +288,6 @@
     <td class="right fit-content" data-sort-value="{{ book.rating if book.rating is not none else '' }}" data-filter-values='{{ ([book.rating] if book.rating is not none else ["Unrated"]) | tojson }}'>
         {{ rating_value(book.rating) }}
     </td>
+{% endif %}
 </tr>
 {% endmacro %}
