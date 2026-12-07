@@ -801,7 +801,8 @@ def test_structured_character_names_in_static_pages(tmp_path: Path) -> None:
         'relac:\n  title: Test Library\n'
         'contributor.author:\n  name: Author\n'
         'character.anna:\n'
-        '  first_name: Anna\n  patronymic: Ivanovna\n'
+        '  first_name: Anna\n  middle_names: Aleksandra\n'
+        '  patronymic: Ivanovna\n  surname_prefix: de\n'
         '  last_name: Smirnova\n  maiden_name: Petrova\n'
         '  titles: [Dr.]\n  nicknames: [Anya]\n'
         'character.plato:\n  first_name: Plato\n'
@@ -822,24 +823,58 @@ def test_structured_character_names_in_static_pages(tmp_path: Path) -> None:
     index = (output / 'characters.html').read_text(encoding='utf-8')
     assert 'data-sort-value="Smirnova"' in index
     assert 'data-sort-value="Plato"' in index
-    assert 'Dr. Anna Ivanovna Smirnova' in index
+    assert 'Dr. Anna Aleksandra Ivanovna de Smirnova' in index
+    for field in (
+        'First name',
+        'Middle names',
+        'Patronymic',
+        'Surname prefix',
+        'Last name',
+        'Titles',
+    ):
+        assert f'<th scope="col">{field}</th>' in index
+    for value in ('Anna', 'Aleksandra', 'Ivanovna', 'de', 'Smirnova', 'Dr.'):
+        assert f'<td>{value}</td>' in index
     detail = (output / 'character.anna.html').read_text(encoding='utf-8')
-    assert 'Dr. Anna Ivanovna Smirnova' in detail
+    assert 'Dr. Anna Aleksandra Ivanovna de Smirnova' in detail
+    assert '<dt>First name</dt>' in detail
+    assert '<dd>Anna</dd>' in detail
+    assert '<dt>Middle names</dt>' in detail
+    assert '<dd>Aleksandra</dd>' in detail
+    assert '<dt>Patronymic</dt>' in detail
+    assert '<dd>Ivanovna</dd>' in detail
+    assert '<dt>Surname prefix</dt>' in detail
+    assert '<dd>de</dd>' in detail
+    assert '<dt>Last name</dt>' in detail
+    assert '<dd>Smirnova</dd>' in detail
+    assert '<dt>Titles</dt>' in detail
+    assert '<dd>Dr.</dd>' in detail
     assert '<dd>Petrova</dd>' in detail
     analysis = (
         output / 'literary_analysis_characters.work.example.html'
     ).read_text(encoding='utf-8')
     assert 'data-sort-value="Smirnova"' in analysis
-    assert analysis.count('Dr. Anna Ivanovna Smirnova') >= 2
+    assert analysis.count('Dr. Anna Aleksandra Ivanovna de Smirnova') >= 2
+    for field in (
+        'First name',
+        'Middle names',
+        'Patronymic',
+        'Surname prefix',
+        'Last name',
+        'Titles',
+    ):
+        assert f'<th scope="col">{field}</th>' in analysis
+    for value in ('Anna', 'Aleksandra', 'Ivanovna', 'de', 'Smirnova', 'Dr.'):
+        assert f'<td>{value}</td>' in analysis
     quotes = (output / 'literary_analysis_quotes.work.example.html').read_text(
         encoding='utf-8'
     )
-    assert 'Dr. Anna Ivanovna Smirnova' in quotes
+    assert 'Dr. Anna Aleksandra Ivanovna de Smirnova' in quotes
     search = json.loads((output / 'search-index.json').read_text())
     entry = next(
         item for item in search['items'] if item['type'] == 'Character'
     )
-    assert entry['title'] == 'Dr. Anna Ivanovna Smirnova'
+    assert entry['title'] == 'Dr. Anna Aleksandra Ivanovna de Smirnova'
     assert 'Petrova' in entry['searchText']
     assert 'Anya' in entry['searchText']
 
@@ -1034,15 +1069,15 @@ def test_work_character_notes_render_below_the_row(tmp_path: Path) -> None:
         third_row.group(1),
         re.DOTALL,
     )
-    assert len(third_cells) == 9
-    assert not third_cells[7].strip()
+    assert len(third_cells) == 15
+    assert not third_cells[13].strip()
     assert re.search(
         r'<tr data-row-group="character-1" class="character-with-note">'
         r'.*?</tr>\s*'
         r'<tr id="character-note-1" '
         r'class="literary-analysis-character-note" '
         r'data-row-detail-for="character-1" hidden>\s*'
-        r'<td colspan="9">\s*<p>A lengthy <strong>bold</strong> note '
+        r'<td colspan="15">\s*<p>A lengthy <strong>bold</strong> note '
         r'&amp; its details\.</p>\s*</td>\s*</tr>',
         page,
         re.DOTALL,
