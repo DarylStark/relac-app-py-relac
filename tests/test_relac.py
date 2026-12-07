@@ -206,9 +206,70 @@ def test_generates_book_owner_detail_page(tmp_path: Path) -> None:
         re.DOTALL,
     )
     assert no_link_row is not None
-    cells = re.findall(r'<td>(.*?)</td>', no_link_row.group(1), re.DOTALL)
+    cells = re.findall(
+        r'<td(?: [^>]*)?>(.*?)</td>', no_link_row.group(1), re.DOTALL
+    )
     assert len(cells) == 6
     assert not cells[-1].strip()
+
+
+def _assert_owner_books_table(owner_page: str) -> None:
+    owner_books_table = re.search(
+        r'<table id="books-table".*?</table>', owner_page, re.DOTALL
+    )
+    assert owner_books_table is not None
+    assert re.findall(
+        r'<th scope="col"(?: [^>]*)?>(.*?)</th>',
+        owner_books_table.group(),
+    ) == [
+        'Title',
+        'Author',
+        'ISBN',
+        'Medium and format',
+        'Location',
+        'Since',
+        'Loaned to',
+        'Ownership link',
+        'Note',
+    ]
+    assert (
+        '<th scope="col" data-sort-type="date" data-filter-type="date">'
+        'Since</th>'
+    ) in owner_books_table.group()
+    assert '<a href="contributor.author.html">Book Author</a>' in (
+        owner_books_table.group()
+    )
+    assert '<pre>978-0-306-40615-7</pre>' in owner_books_table.group()
+    assert 'Print' in owner_books_table.group()
+    assert 'Paperback' in owner_books_table.group()
+    assert (
+        '<a href="book_location.shelf.html">Home bookshelf</a>'
+        in owner_books_table.group()
+    )
+    assert '<a href="owner.daryl.html">Daryl</a>' in owner_books_table.group()
+    assert 'Loaned on 2020-02-01' in owner_books_table.group()
+    assert 'Due back 2020-03-01' in owner_books_table.group()
+    assert 'Page 6 is missing.' in owner_books_table.group()
+    assert (
+        '<time datetime="2020-01-02" data-local-date>2020-01-02</time>'
+    ) in owner_books_table.group()
+    no_date_row = re.search(
+        r'<tr data-href="book_owner\.book\.without_since\.0\.html"[^>]*>'
+        r'(.*?)</tr>',
+        owner_page,
+        re.DOTALL,
+    )
+    assert no_date_row is not None
+    no_date_cells = re.findall(
+        r'<td(?: [^>]*)?>(.*?)</td>', no_date_row.group(1), re.DOTALL
+    )
+    assert no_date_cells[4].strip() == ''
+    assert no_date_cells[5].strip() == ''
+    assert (
+        'href="https://example.com/ownership" target="_blank" '
+        'rel="noopener noreferrer">Ownership record</a>'
+    ) in owner_books_table.group()
+    assert 'data-href="book_owner.book.stoner.0.html"' in owner_page
 
 
 def test_ownership_note_appears_in_book_and_owner_tables(
@@ -225,15 +286,49 @@ def test_ownership_note_appears_in_book_and_owner_tables(
         'owner.daryl:\n  name: Daryl\nowner.library:\n  name: Library\n',
         encoding='utf-8',
     )
+    (repo_path / 'book_locations.yml').write_text(
+        'book_location.shelf:\n'
+        '  name: Home bookshelf\n'
+        '  location_type: physical\n'
+        '  address: Living room shelf\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'contributors.yml').write_text(
+        'contributor.author:\n  name: Book Author\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'works.yml').write_text(
+        'work.stoner:\n  title: Stoner\n  authors:\n    - contributor.author\n',
+        encoding='utf-8',
+    )
+    (repo_path / 'work_editions.yml').write_text(
+        'work_edition.stoner:\n  title: Stoner Edition\n  work: work.stoner\n',
+        encoding='utf-8',
+    )
     (repo_path / 'books.yml').write_text(
         'book.stoner:\n'
         '  title: Stoner\n'
+        '  isbn13: 9780306406157\n'
+        '  medium: print\n'
+        '  format: paperback\n'
+        '  work_editions:\n'
+        '    - work_edition.stoner\n'
         '  owners:\n'
         '    - owner: owner.library\n'
         '      note: Page 6 is missing.\n'
+        '      since: 2020-01-02\n'
+        '      location: book_location.shelf\n'
+        '      loans:\n'
+        '        - loaned_to: owner.daryl\n'
+        '          loaned_on: 2020-02-01\n'
+        '          due_date: 2020-03-01\n'
         '      link:\n'
         '        title: Ownership record\n'
-        '        url: https://example.com/ownership\n',
+        '        url: https://example.com/ownership\n'
+        'book.without_since:\n'
+        '  title: No ownership date\n'
+        '  owners:\n'
+        '    - owner: owner.library\n',
         encoding='utf-8',
     )
 
@@ -249,14 +344,45 @@ def test_ownership_note_appears_in_book_and_owner_tables(
     )
     assert '<th scope="col">Note</th>' in book_page
     assert 'Page 6 is missing.' in book_page
-    assert '<th scope="col">Note</th>' in owner_page
-    assert '<th scope="col">Ownership link</th>' in owner_page
-    assert 'Page 6 is missing.' in owner_page
     assert (
-        'href="https://example.com/ownership" target="_blank" '
-        'rel="noopener noreferrer">Ownership record</a>'
-    ) in owner_page
-    assert 'data-href="book_owner.book.stoner.0.html"' in owner_page
+        '<time datetime="2020-01-02" data-local-date>2020-01-02</time>'
+    ) in book_page
+    assert re.search(
+        r'<header class="table-card-header">\s*'
+        r'<h3 class="table-card-title">Ownership</h3>\s*'
+        r'<div class="table-card-actions"></div>\s*</header>',
+        book_page,
+    )
+    book_ownership_table = re.search(
+        r'<table id="book-ownership-table" class="resources" data-sortable>'
+        r'(.*?)</table>',
+        book_page,
+        re.DOTALL,
+    )
+    assert book_ownership_table is not None
+    assert re.findall(
+        r'<th scope="col">(.*?)</th>', book_ownership_table.group(1)
+    ) == ['Owner', 'Location', 'Since', 'Loaned to', 'Link', 'Note']
+    assert (
+        '<td data-filter-values=\'["Page 6 is missing."]\'>'
+        'Page 6 is missing.</td>'
+    ) in book_ownership_table.group(1)
+    _assert_owner_books_table(owner_page)
+    no_date_book_page = (output / 'book.without_since.html').read_text(
+        encoding='utf-8'
+    )
+    no_date_book_row = re.search(
+        r'<tr data-href="book_owner\.book\.without_since\.0\.html">'
+        r'(.*?)</tr>',
+        no_date_book_page,
+        re.DOTALL,
+    )
+    assert no_date_book_row is not None
+    no_date_book_cells = re.findall(
+        r'<td(?: [^>]*)?>(.*?)</td>', no_date_book_row.group(1), re.DOTALL
+    )
+    assert no_date_book_cells[1].strip() == ''
+    assert no_date_book_cells[2].strip() == ''
     assert '<dt>Note</dt>' in ownership_page
     assert 'Page 6 is missing.' in ownership_page
 
@@ -456,6 +582,29 @@ def test_generates_book_location_pages_and_resolves_owned_books(
         encoding='utf-8'
     )
     assert 'Book locations' in locations_page
+    assert re.search(
+        r'<header class="table-card-header">\s*'
+        r'<h3 class="table-card-title">Book locations</h3>\s*'
+        r'<div class="table-card-actions"></div>\s*</header>',
+        locations_page,
+    )
+    location_table = re.search(
+        r'<table id="book-locations-table" class="resources" data-sortable>'
+        r'(.*?)</table>',
+        locations_page,
+        re.DOTALL,
+    )
+    assert location_table is not None
+    assert (
+        '<th scope="col" class="center fit-content" data-sort-type="number" '
+        'data-filter-type="number">Books</th>'
+    ) in location_table.group()
+    assert 'data-filter-values=\'["Home bookshelf"]\'' in (
+        location_table.group()
+    )
+    assert 'data-sort-value="2" data-filter-values=\'[2]\'>2</td>' in (
+        location_table.group()
+    )
     assert 'data-href="book_location.shelf.html"' in locations_page
     assert 'Living room, second shelf' in locations_page
 

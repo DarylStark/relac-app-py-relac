@@ -9,24 +9,26 @@
   <div class="card table-card">
     <header class="table-card-header">
       <h3 class="table-card-title">Book locations</h3>
+      <div class="table-card-actions"></div>
     </header>
     <div class="table-scroll">
-      <table class="resources">
+      <table id="book-locations-table" class="resources" data-sortable>
         <thead>
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Type</th>
             <th scope="col">Location</th>
-            <th scope="col">Books</th>
+            <th scope="col" class="center fit-content" data-sort-type="number" data-filter-type="number">Books</th>
           </tr>
         </thead>
         <tbody>
           {% for book_location in book_locations %}
+          {% set book_count = book_location.book_objs | length %}
           <tr data-href="{{ book_location.id | e }}.html">
-            <td>{{ book_location.name | e }}</td>
-            <td>{{ book_location.location_type.value | enum_label }}</td>
-            <td>{{ book_location.location_value | e }}</td>
-            <td>{{ book_location.book_objs | length }}</td>
+            <td data-filter-values='{{ [book_location.name] | tojson }}'>{{ book_location.name | e }}</td>
+            <td data-filter-values='{{ [book_location.location_type.value | enum_label] | tojson }}'>{{ book_location.location_type.value | enum_label }}</td>
+            <td data-filter-values='{{ [book_location.location_value] | tojson }}'>{{ book_location.location_value | e }}</td>
+            <td class="center fit-content" data-sort-value="{{ book_count }}" data-filter-values='{{ [book_count] | tojson }}'>{{ book_count }}</td>
           </tr>
           {% endfor %}
         </tbody>

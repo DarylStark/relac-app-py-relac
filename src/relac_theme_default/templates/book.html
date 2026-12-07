@@ -191,17 +191,18 @@
     <div class="card table-card">
       <header class="table-card-header">
         <h3 class="table-card-title">Ownership</h3>
+        <div class="table-card-actions"></div>
       </header>
       <div class="table-scroll">
-        <table class="resources">
+        <table id="book-ownership-table" class="resources" data-sortable>
           <thead>
             <tr>
               <th scope="col">Owner</th>
-              <th scope="col">Note</th>
               <th scope="col">Location</th>
               <th scope="col">Since</th>
               <th scope="col">Loaned to</th>
               <th scope="col">Link</th>
+              <th scope="col">Note</th>
             </tr>
           </thead>
           <tbody>
@@ -214,15 +215,16 @@
                     {{ book_owner.owner }}
                   {% endif %}
                 </td>
-                <td>{{ book_owner.note if book_owner.note else "" }}</td>
                 <td>
                   {% if book_owner.location_obj %}
                     <a href="{{ book_owner.location_obj.id | e }}.html">{{ book_owner.location_obj.name | e }}</a>
-                  {% else %}
-                    Unspecified
                   {% endif %}
                 </td>
-                <td>{{ book_owner.since if book_owner.since else "Unspecified" }}</td>
+                <td>
+                  {% if book_owner.since %}
+                    <time datetime="{{ book_owner.since.isoformat() }}" data-local-date>{{ book_owner.since }}</time>
+                  {% endif %}
+                </td>
                 <td>
                   {% if book_owner.active_loans %}
                     {% for loan in book_owner.active_loans %}
@@ -249,6 +251,7 @@
                     <a href="{{ book_owner.link.url | e }}" target="_blank" rel="noopener noreferrer">{{ book_owner.link.title | e }}</a>
                   {% endif %}
                 </td>
+                <td data-filter-values='{{ ([book_owner.note] if book_owner.note else [""]) | tojson }}'>{{ book_owner.note if book_owner.note else "" }}</td>
               </tr>
             {% endfor %}
           </tbody>
