@@ -9,6 +9,12 @@
       <thead>
         <tr>
           <th scope="col">Character</th>
+          <th scope="col">First name</th>
+          <th scope="col">Middle names</th>
+          <th scope="col">Patronymic</th>
+          <th scope="col">Surname prefix</th>
+          <th scope="col">Last name</th>
+          <th scope="col">Titles</th>
           <th scope="col">Nicknames</th>
           <th scope="col">Roles</th>
           <th scope="col">Story arc</th>
@@ -40,6 +46,12 @@
             {% endif %}
             <a href="{{ character.id }}.html">{{ character.full_name | e }}</a>
           </td>
+          <td>{{ character.first_name | e }}</td>
+          <td>{{ character.middle_names | default('', true) | e }}</td>
+          <td>{{ character.patronymic | default('', true) | e }}</td>
+          <td>{{ character.surname_prefix | default('', true) | e }}</td>
+          <td>{{ character.last_name | default('', true) | e }}</td>
+          <td>{{ character.titles | map("e") | join(", ") }}</td>
           <td data-filter-values='{{ character.nicknames | tojson }}'>{{ character.nicknames | map("e") | join(", ") }}</td>
           <td>
             {% for role in work_character.roles %}
@@ -63,7 +75,7 @@
         </tr>
         {% if work_character.note %}
         <tr id="character-note-{{ loop.index }}" class="literary-analysis-character-note" data-row-detail-for="{{ row_group }}" hidden>
-          <td colspan="9">{{ work_character.note | markdown }}</td>
+          <td colspan="15">{{ work_character.note | markdown }}</td>
         </tr>
         {% endif %}
         {% endfor %}

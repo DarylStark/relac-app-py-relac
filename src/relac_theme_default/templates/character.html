@@ -22,6 +22,42 @@
         </div>
       </div>
       <dl class="detail-metadata">
+        {% if character.first_name %}
+        <div class="detail-fact">
+          <dt>First name</dt>
+          <dd>{{ character.first_name | e }}</dd>
+        </div>
+        {% endif %}
+        {% if character.middle_names %}
+        <div class="detail-fact">
+          <dt>Middle names</dt>
+          <dd>{{ character.middle_names | e }}</dd>
+        </div>
+        {% endif %}
+        {% if character.patronymic %}
+        <div class="detail-fact">
+          <dt>Patronymic</dt>
+          <dd>{{ character.patronymic | e }}</dd>
+        </div>
+        {% endif %}
+        {% if character.surname_prefix %}
+        <div class="detail-fact">
+          <dt>Surname prefix</dt>
+          <dd>{{ character.surname_prefix | e }}</dd>
+        </div>
+        {% endif %}
+        {% if character.last_name %}
+        <div class="detail-fact">
+          <dt>Last name</dt>
+          <dd>{{ character.last_name | e }}</dd>
+        </div>
+        {% endif %}
+        {% if character.titles %}
+        <div class="detail-fact">
+          <dt>Titles</dt>
+          <dd>{{ character.titles | map("e") | join(", ") }}</dd>
+        </div>
+        {% endif %}
         {% if character.maiden_name %}
         <div>
           <dt>Maiden name</dt>
