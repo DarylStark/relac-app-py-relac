@@ -1069,15 +1069,15 @@ def test_work_character_notes_render_below_the_row(tmp_path: Path) -> None:
         third_row.group(1),
         re.DOTALL,
     )
-    assert len(third_cells) == 9
-    assert not third_cells[7].strip()
+    assert len(third_cells) == 15
+    assert not third_cells[13].strip()
     assert re.search(
         r'<tr data-row-group="character-1" class="character-with-note">'
         r'.*?</tr>\s*'
         r'<tr id="character-note-1" '
         r'class="literary-analysis-character-note" '
         r'data-row-detail-for="character-1" hidden>\s*'
-        r'<td colspan="9">\s*<p>A lengthy <strong>bold</strong> note '
+        r'<td colspan="15">\s*<p>A lengthy <strong>bold</strong> note '
         r'&amp; its details\.</p>\s*</td>\s*</tr>',
         page,
         re.DOTALL,
