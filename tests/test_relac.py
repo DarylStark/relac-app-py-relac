@@ -231,9 +231,14 @@ def test_ownership_note_appears_in_book_and_owner_tables(
         '  owners:\n'
         '    - owner: owner.library\n'
         '      note: Page 6 is missing.\n'
+        '      since: 2020-01-02\n'
         '      link:\n'
         '        title: Ownership record\n'
-        '        url: https://example.com/ownership\n',
+        '        url: https://example.com/ownership\n'
+        'book.without_since:\n'
+        '  title: No ownership date\n'
+        '  owners:\n'
+        '    - owner: owner.library\n',
         encoding='utf-8',
     )
 
@@ -250,8 +255,26 @@ def test_ownership_note_appears_in_book_and_owner_tables(
     assert '<th scope="col">Note</th>' in book_page
     assert 'Page 6 is missing.' in book_page
     assert '<th scope="col">Note</th>' in owner_page
+    assert (
+        '<th scope="col" data-sort-type="date" data-filter-type="date">'
+        'Since</th>'
+    ) in owner_page
     assert '<th scope="col">Ownership link</th>' in owner_page
     assert 'Page 6 is missing.' in owner_page
+    assert (
+        '<time datetime="2020-01-02" data-local-date>2020-01-02</time>'
+    ) in owner_page
+    no_date_row = re.search(
+        r'<tr data-href="book_owner\.book\.without_since\.0\.html"[^>]*>'
+        r'(.*?)</tr>',
+        owner_page,
+        re.DOTALL,
+    )
+    assert no_date_row is not None
+    no_date_cells = re.findall(
+        r'<td(?: [^>]*)?>(.*?)</td>', no_date_row.group(1), re.DOTALL
+    )
+    assert no_date_cells[2].strip() == ''
     assert (
         'href="https://example.com/ownership" target="_blank" '
         'rel="noopener noreferrer">Ownership record</a>'

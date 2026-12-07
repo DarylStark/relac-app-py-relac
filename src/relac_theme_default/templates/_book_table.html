@@ -14,6 +14,7 @@
                 <th scope="col">Title</th>
                 {% if ownership_owner %}
                 <th scope="col">Note</th>
+                <th scope="col" data-sort-type="date" data-filter-type="date">Since</th>
                 <th scope="col">Ownership link</th>
                 {% endif %}
                 <th scope="col">Contributors</th>
@@ -100,6 +101,11 @@
     <td>{{ book.title }}</td>
     {% if ownership_owner %}
     <td>{{ ownership_entry.value.note or "" if ownership_entry.value else "" }}</td>
+    <td data-sort-value="{{ ownership_entry.value.since.isoformat() if ownership_entry.value and ownership_entry.value.since else '' }}" data-filter-values='{{ ([ownership_entry.value.since.isoformat()] if ownership_entry.value and ownership_entry.value.since else [""]) | tojson }}'>
+        {% if ownership_entry.value and ownership_entry.value.since %}
+            <time datetime="{{ ownership_entry.value.since.isoformat() }}" data-local-date>{{ ownership_entry.value.since }}</time>
+        {% endif %}
+    </td>
     <td>
         {% if ownership_entry.value and ownership_entry.value.link %}
             <a href="{{ ownership_entry.value.link.url | e }}" target="_blank" rel="noopener noreferrer">{{ ownership_entry.value.link.title | e }}</a>
