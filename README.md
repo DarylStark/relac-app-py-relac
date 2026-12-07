@@ -66,6 +66,19 @@ owner object when the database is resolved. For backwards compatibility, the
 former `loaned_to`, `loaned_on`, and `due_date` fields are read as one active
 loan.
 
+To show active loans borrowed by additional owners on the homepage, list their
+owner IDs in `dashboard_extra_loan_lists` in the `relac` configuration. Each
+configured owner gets the same borrowed-loans table as the configured library
+owner.
+
+```yaml
+relac:
+  title: My library
+  owner: owner.daryl
+  dashboard_extra_loan_lists:
+    - owner.example_borrower
+```
+
 ## Book locations
 
 Book locations are reusable resources that can be shared by multiple

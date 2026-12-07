@@ -169,6 +169,18 @@ class Relac:
                 if loan.loaned_to_obj is relac_config.owner_obj
                 and loan.returned_on is None
             ]
+        extra_borrowed_loans = []
+        for owner in relac_config.dashboard_extra_loan_lists_objs:
+            if owner is None:
+                continue
+            owner_loans = [
+                (book, book_owner, loan)
+                for book in self.database.get_all_values(Book)
+                for book_owner in book.owners
+                for loan in book_owner.loans
+                if loan.loaned_to_obj is owner and loan.returned_on is None
+            ]
+            extra_borrowed_loans.append((owner, owner_loans))
         html = template.render(
             db=self.database,
             models=relac_models,
@@ -181,6 +193,7 @@ class Relac:
             ],
             relac=relac_config,
             borrowed_loans=borrowed_loans,
+            extra_borrowed_loans=extra_borrowed_loans,
         )
         out_path = output / 'index.html'
         out_path.write_text(html)
