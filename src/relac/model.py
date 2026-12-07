@@ -272,10 +272,14 @@ class RelacConfig(ResourceBase):
     title: str
     owner: str | None = None
     dashboard_lists: list[str] | None = None
+    dashboard_extra_loan_lists: list[str] | None = None
     linting_ignores: list[str] = []
 
     # Relation (real objects)
     owner_obj: Owner | None = Field(default=None, exclude=True)
+    dashboard_extra_loan_lists_objs: list[Owner] = Field(
+        default_factory=list, exclude=True
+    )
     dashboard_lists_objs: list[ReadingList] = Field(
         default_factory=list, exclude=True
     )
@@ -283,6 +287,11 @@ class RelacConfig(ResourceBase):
     # Resolve definitions
     resolvable_fields: ClassVar[list[ResolvableField]] = [
         ResolvableField('owner', 'owner_obj', 'one-to-none'),
+        ResolvableField(
+            'dashboard_extra_loan_lists',
+            'dashboard_extra_loan_lists_objs',
+            'many-to-none',
+        ),
         ResolvableField(
             'dashboard_lists', 'dashboard_lists_objs', 'many-to-none'
         ),

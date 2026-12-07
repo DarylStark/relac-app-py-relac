@@ -387,20 +387,26 @@ def test_ownership_note_appears_in_book_and_owner_tables(
     assert 'Page 6 is missing.' in ownership_page
 
 
-def test_owner_detail_page_shows_borrowed_and_lent_books(
+def test_owner_detail_page_shows_borrowed_and_lent_books(  # noqa: PLR0915
     tmp_path: Path,
 ) -> None:
     """Show loan counterparties, dates, and status on the owner page."""
     repo_path = tmp_path / 'repo'
     repo_path.mkdir()
     (repo_path / 'main.yml').write_text(
-        'relac:\n  title: Test Library\n  owner: owner.daryl\n',
+        'relac:\n'
+        '  title: Test Library\n'
+        '  owner: owner.daryl\n'
+        '  dashboard_extra_loan_lists:\n'
+        '    - owner.alex\n'
+        '    - owner.taylor\n',
         encoding='utf-8',
     )
     (repo_path / 'owners.yml').write_text(
         'owner.daryl:\n  name: Daryl\n'
         'owner.library:\n  name: Library\n'
-        'owner.alex:\n  name: Alex\n',
+        'owner.alex:\n  name: Alex\n'
+        'owner.taylor:\n  name: Taylor\n',
         encoding='utf-8',
     )
     (repo_path / 'books.yml').write_text(
@@ -428,7 +434,15 @@ def test_owner_detail_page_shows_borrowed_and_lent_books(
         '      loans:\n'
         '        - loaned_to: owner.alex\n'
         '          loaned_on: 2026-02-01\n'
-        '          due_date: 2026-03-01\n',
+        '          due_date: 2026-03-01\n'
+        'book.borrowed_by_taylor:\n'
+        '  title: Taylor borrowed book\n'
+        '  owners:\n'
+        '    - owner: owner.library\n'
+        '      loans:\n'
+        '        - loaned_to: owner.taylor\n'
+        '          loaned_on: 2026-03-01\n'
+        '          due_date: 2026-03-15\n',
         encoding='utf-8',
     )
 
@@ -451,6 +465,27 @@ def test_owner_detail_page_shows_borrowed_and_lent_books(
     assert '2026-01-29' not in homepage_table
     assert '<td>Returned</td>' not in homepage_table
     assert 'Active' in homepage_table
+
+    extra_homepage_table_match = re.search(
+        r'<table id="borrowed-loans-table-1".*?</table>',
+        index_page,
+        re.DOTALL,
+    )
+    assert extra_homepage_table_match is not None
+    extra_homepage_table = extra_homepage_table_match.group()
+    assert 'Lent book' in extra_homepage_table
+    assert 'Borrowed book' not in extra_homepage_table
+    assert '2026-02-01' in extra_homepage_table
+
+    second_extra_homepage_table_match = re.search(
+        r'<table id="borrowed-loans-table-2".*?</table>',
+        index_page,
+        re.DOTALL,
+    )
+    assert second_extra_homepage_table_match is not None
+    second_extra_homepage_table = second_extra_homepage_table_match.group()
+    assert 'Taylor borrowed book' in second_extra_homepage_table
+    assert '2026-03-01' in second_extra_homepage_table
 
     owner_page = (output / 'owner.daryl.html').read_text(encoding='utf-8')
     borrowed_table_match = re.search(

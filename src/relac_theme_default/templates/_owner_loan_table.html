@@ -1,6 +1,6 @@
 {% from "_entity_link.html" import entity_link %}
 
-{% macro owner_loan_table(title, counterparty_label, loans, incoming, empty_message="No loan history recorded.") %}
+{% macro owner_loan_table(title, counterparty_label, loans, incoming, empty_message="No loan history recorded.", table_id=none) %}
 <div class="card table-card">
   <header class="table-card-header">
     <h3 class="table-card-title">{{ title }}</h3>
@@ -8,7 +8,7 @@
   </header>
   {% if loans %}
     <div class="table-scroll">
-      <table id="{{ 'borrowed-loans-table' if incoming else 'lent-loans-table' }}" class="resources" data-sortable>
+      <table id="{{ table_id or ('borrowed-loans-table' if incoming else 'lent-loans-table') }}" class="resources" data-sortable>
         <thead>
           <tr>
             <th scope="col">Book</th>
