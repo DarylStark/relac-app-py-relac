@@ -47,6 +47,41 @@ def test_work_part_titles_resolve_from_part_numbers() -> None:
     assert work.get_part_label(2) == 'Part 2'
 
 
+def test_legacy_narrator_notes_migrate_to_work_character_note() -> None:
+    """Keep reading narrator notes from existing work YAML."""
+    work = Work.model_validate(
+        {
+            'title': 'Test Work',
+            'authors': [],
+            'narrator': {
+                'perspective': 'first-person',
+                'notes': 'The narrator note.',
+            },
+        },
+        extra='forbid',
+    )
+
+    assert work.character_note == 'The narrator note.'
+    assert work.narrator is not None
+
+
+def test_conflicting_legacy_and_work_character_notes_are_rejected() -> None:
+    """Reject differing note values instead of discarding either one."""
+    with pytest.raises(ValidationError, match='Conflicting values'):
+        Work.model_validate(
+            {
+                'title': 'Test Work',
+                'authors': [],
+                'character_note': 'The work character note.',
+                'narrator': {
+                    'perspective': 'first-person',
+                    'notes': 'The legacy narrator note.',
+                },
+            },
+            extra='forbid',
+        )
+
+
 def test_character_nicknames_default_to_empty_list() -> None:
     """Characters without nicknames have an empty nickname list."""
     character = Character(id='character.test', first_name='Test')

@@ -24,6 +24,22 @@ Existing `name` values remain supported: the first word is treated as
 `first_name` and the remainder as `last_name`, without guessing middle names,
 titles, or surname prefixes.
 
+Works can include a `character_note`, displayed on the work's Characters page.
+It is separate from notes on individual work-character entries. The old
+`narrator.notes` field is still accepted and migrated to `character_note`;
+specifying different values for both fields is an error.
+
+```yaml
+work.example:
+  title: Example Work
+  authors: []
+  character_note: "The story's characters reflect its central theme."
+  narrator:
+    perspective: third-person-limited
+    character: character.example
+    reliable: true
+```
+
 ## Book ownership
 
 Books can keep the existing list of owner IDs:
@@ -165,6 +181,29 @@ chapters:
 
 Non-overlapping ranges and individual chapters remain separate pages. Existing
 chapter entries without `end_number` continue to work as before.
+
+## Mermaid diagrams
+
+Markdown content can include Mermaid diagrams in fenced code blocks. Use the
+`mermaid` language name after the opening fence:
+
+````markdown
+```mermaid
+flowchart TD
+    A[Start] --> B[Finish]
+```
+````
+
+The default theme renders these blocks as diagrams; other fenced code blocks
+remain code. Mermaid is loaded from a version-pinned CDN only on pages that
+contain a Mermaid block, so those pages need an internet connection to display
+diagrams.
+
+The Mermaid version is pinned in the CDN import URL in
+`src/relac_theme_default/static/mermaid.js`. To update it, replace the current
+`11.17.2` version in that URL with the exact version you want to use. Keep the
+version pinned rather than using `@latest`, then regenerate the sample site
+and check that its Mermaid diagrams render.
 
 ## Locations and coordinates
 

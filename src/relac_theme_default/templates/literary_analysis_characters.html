@@ -17,10 +17,9 @@
     <div class="literary-analysis-content">
       {% if work.narrator %}
       {% set narrator = work.narrator %}
-      <div class="card literary-analysis-card" role="article" aria-labelledby="narrator-title">
+      <div class="card literary-analysis-card" role="article" aria-labelledby="characters-title">
         <header class="literary-analysis-header">
-          <p class="detail-kind">Narrator</p>
-          <h2 class="detail-title" id="narrator-title">Narrator</h2>
+          <h2 class="table-card-title" id="characters-title">Characters</h2>
         </header>
         <dl class="detail-metadata literary-analysis-metadata">
           <div class="detail-fact">
@@ -29,7 +28,7 @@
           </div>
           {% if narrator.character_obj or narrator.character %}
           <div class="detail-fact">
-            <dt>Character</dt>
+            <dt>Narrator character</dt>
             <dd>
               {% if narrator.character_obj %}
               <a href="{{ narrator.character_obj.id }}.html">{{ narrator.character_obj.full_name | e }}</a>
@@ -41,14 +40,14 @@
           {% endif %}
           {% if narrator.reliable is not none %}
           <div class="detail-fact">
-            <dt>Reliable</dt>
+            <dt>Reliable narrator</dt>
             <dd>{{ "Yes" if narrator.reliable else "No" }}</dd>
           </div>
           {% endif %}
         </dl>
-        {% if narrator.notes %}
-        <section class="detail-premise" aria-label="Narrator notes">
-          {{ narrator.notes | markdown }}
+        {% if work.character_note %}
+        <section class="detail-premise" aria-label="Character note">
+          {{ work.character_note | markdown }}
         </section>
         {% endif %}
       </div>

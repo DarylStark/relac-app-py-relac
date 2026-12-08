@@ -110,6 +110,7 @@ work.john_williams__stoner:
     - character: character.grace_stoner
       roles:
         - deuteragonist
+  character_note: "The narration stays close to William."
   chapters:
     - number: 1
       part: 1
@@ -153,7 +154,6 @@ work.john_williams__stoner:
     perspective: third-person-limited
     character: character.william_stoner
     reliable: false
-    notes: "The narration stays close to William."
 
 work_edition.john_williams__stoner__original:
   title: Stoner
