@@ -2942,6 +2942,89 @@ div.content .literary-analysis-layout > .card:not(.small)
     line-height: 1.7;
 }
 
+.literary-analysis-prose > pre.mermaid
+{
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 20px 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--text);
+    background: var(--surface);
+    font-family: "Google Sans Flex", "Trebuchet MS", "Gill Sans", sans-serif;
+    white-space: normal;
+}
+
+.literary-analysis-prose > pre.mermaid svg
+{
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    color: var(--text);
+    background: transparent;
+    font-family: inherit;
+}
+
+.literary-analysis-prose > pre.mermaid .node rect,
+.literary-analysis-prose > pre.mermaid .node circle,
+.literary-analysis-prose > pre.mermaid .node ellipse,
+.literary-analysis-prose > pre.mermaid .node polygon,
+.literary-analysis-prose > pre.mermaid .node path,
+.literary-analysis-prose > pre.mermaid .actor,
+.literary-analysis-prose > pre.mermaid .note,
+.literary-analysis-prose > pre.mermaid .labelBox
+{
+    fill: var(--surface-highlight) !important;
+    stroke: var(--line) !important;
+}
+
+.literary-analysis-prose > pre.mermaid .cluster rect,
+.literary-analysis-prose > pre.mermaid .edgeLabel rect
+{
+    fill: var(--surface) !important;
+    stroke: var(--line) !important;
+}
+
+.literary-analysis-prose > pre.mermaid text,
+.literary-analysis-prose > pre.mermaid .nodeLabel,
+.literary-analysis-prose > pre.mermaid .edgeLabel,
+.literary-analysis-prose > pre.mermaid .messageText,
+.literary-analysis-prose > pre.mermaid .noteText,
+.literary-analysis-prose > pre.mermaid .loopText
+{
+    fill: var(--text-strong) !important;
+    color: var(--text-strong) !important;
+}
+
+.literary-analysis-prose > pre.mermaid .flowchart-link,
+.literary-analysis-prose > pre.mermaid .edgePath .path
+{
+    stroke: var(--accent-text) !important;
+}
+
+.literary-analysis-prose > pre.mermaid .actor-line,
+.literary-analysis-prose > pre.mermaid .messageLine0,
+.literary-analysis-prose > pre.mermaid .messageLine1,
+.literary-analysis-prose > pre.mermaid .loopLine,
+.literary-analysis-prose > pre.mermaid marker path
+{
+    stroke: var(--muted) !important;
+}
+
+.literary-analysis-prose > pre.mermaid marker path,
+.literary-analysis-prose > pre.mermaid .arrowMarkerPath,
+.literary-analysis-prose > pre.mermaid .arrowheadPath
+{
+    fill: var(--accent-text) !important;
+    stroke: var(--accent-text) !important;
+}
+
 .literary-analysis-card.full-width-prose .literary-analysis-prose
 {
     max-width: none;

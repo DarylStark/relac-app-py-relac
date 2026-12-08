@@ -166,6 +166,29 @@ chapters:
 Non-overlapping ranges and individual chapters remain separate pages. Existing
 chapter entries without `end_number` continue to work as before.
 
+## Mermaid diagrams
+
+Markdown content can include Mermaid diagrams in fenced code blocks. Use the
+`mermaid` language name after the opening fence:
+
+````markdown
+```mermaid
+flowchart TD
+    A[Start] --> B[Finish]
+```
+````
+
+The default theme renders these blocks as diagrams; other fenced code blocks
+remain code. Mermaid is loaded from a version-pinned CDN only on pages that
+contain a Mermaid block, so those pages need an internet connection to display
+diagrams.
+
+The Mermaid version is pinned in the CDN import URL in
+`src/relac_theme_default/static/mermaid.js`. To update it, replace the current
+`11.17.2` version in that URL with the exact version you want to use. Keep the
+version pinned rather than using `@latest`, then regenerate the sample site
+and check that its Mermaid diagrams render.
+
 ## Locations and coordinates
 
 Locations can include decimal-degree coordinates. Specify both `latitude` and

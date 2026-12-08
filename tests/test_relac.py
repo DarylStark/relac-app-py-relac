@@ -1758,6 +1758,27 @@ def test_generated_analysis_pages_have_read_status_controls(
     assert 'data-read-group-label="Part 1"' in chapter_page
 
 
+def test_generated_chapter_pages_render_mermaid_diagrams(
+    tmp_path: Path,
+) -> None:
+    """Include Mermaid code blocks and the renderer on generated pages."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    chapter_page = (
+        output / 'literary_analysis_chapter.work.john_williams__stoner.'
+        'part-1.chapter-1.html'
+    ).read_text(encoding='utf-8')
+
+    assert chapter_page.count('class="language-mermaid"') == 2
+    assert 'flowchart TD' in chapter_page
+    assert 'sequenceDiagram' in chapter_page
+    assert 'static/mermaid.js' in chapter_page
+    assert (output / 'static' / 'mermaid.js').is_file()
+
+
 def test_generated_chapter_pages_combine_overlapping_ranges(
     tmp_path: Path,
 ) -> None:
