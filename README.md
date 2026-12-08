@@ -24,6 +24,22 @@ Existing `name` values remain supported: the first word is treated as
 `first_name` and the remainder as `last_name`, without guessing middle names,
 titles, or surname prefixes.
 
+Works can include a `character_note`, displayed on the work's Characters page.
+It is separate from notes on individual work-character entries. The old
+`narrator.notes` field is still accepted and migrated to `character_note`;
+specifying different values for both fields is an error.
+
+```yaml
+work.example:
+  title: Example Work
+  authors: []
+  character_note: "The story's characters reflect its central theme."
+  narrator:
+    perspective: third-person-limited
+    character: character.example
+    reliable: true
+```
+
 ## Book ownership
 
 Books can keep the existing list of owner IDs:

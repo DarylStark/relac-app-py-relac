@@ -1150,6 +1150,37 @@ def test_character_nicknames_are_rendered_on_work_character_page(
     assert 'Will, Bill, Stoner' in work_characters_page
 
 
+def test_work_characters_page_labels_narrator_metadata(
+    tmp_path: Path,
+) -> None:
+    """Render the Characters title and explicit narrator metadata labels."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    page = (
+        output / 'literary_analysis_characters.work.john_williams__stoner.html'
+    ).read_text(encoding='utf-8')
+
+    assert (
+        '<h2 class="table-card-title" id="characters-title">Characters</h2>'
+        in page
+    )
+    assert '<p class="detail-kind">Narrator</p>' not in page
+    assert (
+        '<p class="detail-kind" id="characters-title">Characters</p>'
+        not in page
+    )
+    assert '<dt>Perspective</dt>' in page
+    assert '<dt>Narrator character</dt>' in page
+    assert '<dt>Reliable narrator</dt>' in page
+    assert '<dt>Character</dt>' not in page
+    assert '<dt>Reliable</dt>' not in page
+    assert 'aria-label="Character note"' in page
+    assert '<p>The narration stays close to William.</p>' in page
+
+
 def test_character_nicknames_are_rendered(tmp_path: Path) -> None:
     """Render character nicknames on detail and index pages."""
     repo_path = tmp_path / 'repo'

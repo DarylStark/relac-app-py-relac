@@ -919,7 +919,6 @@ class Narrator(BaseModel):
     perspective: Perspective
     character: str | None = None
     reliable: bool | None = None
-    notes: str | None = None
 
     # Relation (real objects)
     character_obj: Character | None = Field(default=None, exclude=True)
@@ -970,10 +969,39 @@ class Work(LabelledResource):
     setting: StorySetting | None = None
     parts: list[WorkPart] = Field(default_factory=list)
     characters: list[WorkCharacter] = Field(default_factory=list)
+    character_note: str | None = None
     chapters: list[ChapterAnalysis] = Field(default_factory=list)
     quotes: list[str] = Field(default_factory=list)
     motifs: list[Motif] = Field(default_factory=list)
     narrator: Narrator | None = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def _migrate_legacy_narrator_notes(cls, data: object) -> object:
+        """Move legacy narrator notes to the work's character note."""
+        if not isinstance(data, dict):
+            return data
+
+        narrator = data.get('narrator')
+        if not isinstance(narrator, dict) or 'notes' not in narrator:
+            return data
+
+        data = data.copy()
+        narrator = narrator.copy()
+        legacy_notes = narrator.pop('notes')
+        data['narrator'] = narrator
+
+        if legacy_notes is None:
+            return data
+
+        character_note = data.get('character_note')
+        if character_note is not None and character_note != legacy_notes:
+            raise ValueError(
+                'Conflicting values for character_note and narrator.notes.'
+            )
+
+        data['character_note'] = legacy_notes
+        return data
 
     # Relation (real objects)
     author_objs: list[Contributor] = Field(default_factory=list, exclude=True)
