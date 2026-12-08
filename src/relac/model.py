@@ -1253,6 +1253,14 @@ class Work(LabelledResource):
         ]
 
     @property
+    def finished_reading_session_count(self) -> int:
+        """Get the number of finished reading sessions for this work."""
+        return sum(
+            reading_session.state == ReadingState.FINISHED
+            for reading_session in self.reading_session_objs
+        )
+
+    @property
     def rating(self) -> float | None:
         """Get the average rating for this work."""
         ratings = [
@@ -1406,6 +1414,14 @@ class WorkEdition(LabelledResource):
             return ReadingState.DID_NOT_FINISH
 
         return ReadingState.NOT_READ
+
+    @property
+    def finished_reading_session_count(self) -> int:
+        """Get the number of finished reading sessions for this edition."""
+        return sum(
+            reading_session.state == ReadingState.FINISHED
+            for reading_session in self.reading_session_objs
+        )
 
     @property
     def authors(self) -> list[Contributor]:

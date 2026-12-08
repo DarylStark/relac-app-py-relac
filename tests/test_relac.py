@@ -1494,6 +1494,61 @@ def test_work_edition_table_shows_work_details_and_original_language(
     )
 
 
+def test_work_tables_show_finished_reading_session_counts(
+    tmp_path: Path,
+) -> None:
+    """Display finished-session totals on works and work-edition tables."""
+    relac = Relac(YamlRepoLoader(Path(__file__).parent / 'simple_project'))
+    relac.import_data()
+    output = tmp_path / 'output'
+    relac.create_static_webpage('relac_theme_default', output)
+
+    works_page = (output / 'works.html').read_text(encoding='utf-8')
+    work_editions_page = (output / 'work-editions.html').read_text(
+        encoding='utf-8'
+    )
+    work_id = 'work.george_orwell__nineteen_eighty_four'
+    edition_id = 'work_edition.george_orwell__nineteen_eighty_four__original'
+
+    works_table = re.search(
+        r'<table id="works-table".*?</table>', works_page, re.DOTALL
+    )
+    work_editions_table = re.search(
+        r'<table id="work-editions-table".*?</table>',
+        work_editions_page,
+        re.DOTALL,
+    )
+    assert works_table is not None
+    assert work_editions_table is not None
+
+    for table in (works_table.group(), work_editions_table.group()):
+        assert re.search(
+            r'<th scope="col" class="right fit-content" '
+            r'data-sort-type="number" data-filter-type="number">'
+            r'Times read</th>\s*</tr>',
+            table,
+        )
+
+    work_row = re.search(
+        rf'<tr data-href="{re.escape(work_id)}\.html"[^>]*>(.*?)</tr>',
+        works_table.group(),
+        re.DOTALL,
+    )
+    edition_row = re.search(
+        rf'<tr data-href="{re.escape(edition_id)}\.html"[^>]*>(.*?)</tr>',
+        work_editions_table.group(),
+        re.DOTALL,
+    )
+    assert work_row is not None
+    assert edition_row is not None
+    count_cell = re.compile(
+        r'<td class="right fit-content" data-sort-value="3">\s*'
+        r'<pre>3</pre>\s*</td>'
+    )
+    assert count_cell.search(work_row.group(1))
+    assert count_cell.search(edition_row.group(1))
+
+
 def test_reading_list_separates_edition_and_original_languages(
     tmp_path: Path,
 ) -> None:
@@ -1920,7 +1975,9 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
     ) < reading_list_page.index('<th scope="col">Note</th>')
     assert re.search(
         r'<tr data-href="work\.john_williams__stoner\.html"[^>]*>'
-        r'.*?<td>Try the original edition first\.</td>\s*</tr>',
+        r'.*?<td>Try the original edition first\.</td>\s*'
+        r'<td class="right fit-content" data-sort-value="1">\s*'
+        r'<pre>1</pre>\s*</td>\s*</tr>',
         reading_list_page,
         re.DOTALL,
     )
@@ -1986,7 +2043,12 @@ def test_generates_reading_challenge_index_and_detail_pages(  # noqa: PLR0915
         )
         is not None
     )
-    assert re.search(r'<td>\s*</td>\s*$', butchers_crossing_row.group(1))
+    assert re.search(
+        r'<td>\s*</td>\s*'
+        r'<td class="right fit-content" data-sort-value="0">\s*'
+        r'<pre>0</pre>\s*</td>\s*$',
+        butchers_crossing_row.group(1),
+    )
     assert 'class="reading-challenge-list"' in index_page
     assert (
         'class="reading-challenge-status reading-challenge-status--in-progress"'
