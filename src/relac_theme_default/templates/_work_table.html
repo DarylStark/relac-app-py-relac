@@ -30,6 +30,7 @@
                 <th scope="col" class="right fit-content">Reading state</th>
                 <th scope="col" class="right fit-content">Availability</th>
                 {% if show_note %}<th scope="col">Note</th>{% endif %}
+                <th scope="col" class="right fit-content" data-sort-type="number" data-filter-type="number">Times read</th>
             </tr>
         </thead>
         <tbody>
@@ -123,5 +124,8 @@
     {% if show_note %}
     <td>{% if note is not none %}{{ note }}{% endif %}</td>
     {% endif %}
+    <td class="right fit-content" data-sort-value="{{ work.finished_reading_session_count }}">
+        <pre>{{ work.finished_reading_session_count }}</pre>
+    </td>
 </tr>
 {% endmacro %}

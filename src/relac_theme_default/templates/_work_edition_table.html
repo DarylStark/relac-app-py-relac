@@ -25,6 +25,7 @@
                 <th scope="col" class="right fit-content" data-sort-type="number">Rating</th>
                 <th scope="col" class="right fit-content">Reading state</th>
                 <th scope="col" class="right fit-content">Availability</th>
+                <th scope="col" class="right fit-content" data-sort-type="number" data-filter-type="number">Times read</th>
             </tr>
         </thead>
         <tbody>
@@ -104,6 +105,9 @@
         <span class="availability-badge availability-{{ work_edition.availability.value }}">
             {{ work_edition.availability.value | enum_label }}
         </span>
+    </td>
+    <td class="right fit-content" data-sort-value="{{ work_edition.finished_reading_session_count }}">
+        <pre>{{ work_edition.finished_reading_session_count }}</pre>
     </td>
 </tr>
 {% endmacro %}
