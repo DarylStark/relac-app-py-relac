@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from fast_as_code import YamlRepoLoader
 from mcp import Client
 from mcp.types import TextContent
 
@@ -11,7 +12,6 @@ from relac.mcp_model import McpModel
 from relac.mcp_server import create_mcp_server
 from relac.model import Book
 from relac.relac import Relac
-from relac.yaml_repo_loader import YamlRepoLoader
 
 
 @pytest.mark.anyio

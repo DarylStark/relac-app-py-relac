@@ -1,7 +1,5 @@
 """Module with the MCP side of the application."""
 
-# from mcp import Resource
-
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 
@@ -49,7 +47,7 @@ def create_mcp_server(relac: Relac, models: list[McpModel]) -> MCPServer:
         pass
 
     mcp = MCPServer(
-        'Relac: ' + relac.database.get_relac_config().title,
+        'Relac: ' + relac.relac_config.title,
         lifespan=app_lifespan,
     )
 

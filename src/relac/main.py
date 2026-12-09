@@ -5,11 +5,12 @@ from collections import Counter
 from enum import Enum
 from pathlib import Path
 
+from fast_as_code import YamlRepoLoader
+from fast_as_code.exceptions import FastAsCodeError
 from pydantic import ValidationError
 from rich.console import Console
 from typer import Context, Option, Typer
 
-from relac.exceptions import RelacError
 from relac.mcp_model import McpModel
 from relac.model import (
     Book,
@@ -20,7 +21,6 @@ from relac.model import (
     Work,
     WorkEdition,
 )
-from relac.yaml_repo_loader import YamlRepoLoader
 
 from .relac import Relac
 
@@ -43,7 +43,7 @@ def context(
 
     try:
         ctx.obj['relac'].import_data()
-    except (RelacError, ValidationError) as exc:
+    except (FastAsCodeError, ValidationError) as exc:
         console.print(f'[red][b]ERROR: [/b][/red] {exc}')
         sys.exit(1)
 

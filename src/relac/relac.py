@@ -6,9 +6,9 @@ from importlib import import_module
 from pathlib import Path
 from typing import cast
 
+from fast_as_code import Database, DataImporter, RepoLoader
 from jinja2 import Environment, FileSystemLoader
 
-from relac.database import Database
 from relac.model import (
     Book,
     BookCollection,
@@ -23,11 +23,12 @@ from relac.model import (
     ReadingList,
     ReadingSession,
     ReadingState,
+    RelacConfig,
+    ResourceBase,
     SearchIndexData,
     Series,
     Work,
     WorkEdition,
-    relac_models,
 )
 from relac.theme import RelacTheme
 
@@ -40,8 +41,9 @@ from .data_helpers import (
     _isbn10,
     _render_markdown,
 )
-from .data_importer import DataImporter
-from .repo_loader import RepoLoader
+from .fast_as_code_obj import app
+
+# from .repo_loader import RepoLoader
 
 
 class Relac:
@@ -49,25 +51,35 @@ class Relac:
 
     def __init__(self, repo_loader: RepoLoader) -> None:
         """Configure the class."""
+        app.initialize()
+
         self._repo_loader = repo_loader
-        self._database = Database()
-        self._importer = DataImporter(self._database)
+        self._importer = DataImporter(app.get_models(), app.database)
 
     def import_data(self) -> None:
         """Import the data into the database."""
         objects = self._repo_loader.retrieve_objects()
         self._importer.import_data(objects)
-        self._database.resolve_all()
+        app.database.resolve_all()
 
     @property
     def database(self) -> Database:
         """Property for the database."""
-        return self._database
+        return app.database
+
+    @property
+    def relac_config(self) -> RelacConfig:
+        """Get the Relac configuration object."""
+        relac_objects = app.database.get_all_values(RelacConfig)
+        if len(relac_objects) != 1:
+            # TODO: Custom exception
+            raise TypeError('Relac Config not set!')
+        return relac_objects[0]
 
     def lint_repo(self, use_ignores: bool = True) -> list[LintingFinding]:
         """Get all linting findings for all objects."""
         findings: list[LintingFinding] = []
-        ignores = self.database.get_relac_config().linting_ignores
+        ignores = self.relac_config.linting_ignores
         for resource in self.database.get_all_values_for_all_types():
             findings.extend(
                 resource.get_linting_findings(use_ignores=use_ignores)
@@ -113,7 +125,8 @@ class Relac:
                 add_entry(extra_data)
 
         for resource in self.database.get_all_values_for_all_types():
-            add_entry(resource.get_search_index_data())
+            if isinstance(resource, ResourceBase):
+                add_entry(resource.get_search_index_data())
 
         return {'items': entries}
 
@@ -141,9 +154,7 @@ class Relac:
         env.filters['age'] = _calculate_age
         env.filters['language'] = _code_to_language
         env.filters['country'] = _code_to_country
-        cast(dict[str, object], env.globals)['config'] = (
-            self.database.get_relac_config()
-        )
+        cast(dict[str, object], env.globals)['config'] = self.relac_config
         reading_sessions = {
             session.id: session
             for session in self.database.get_all_values(ReadingSession)
@@ -158,7 +169,7 @@ class Relac:
 
         # Index page
         template = env.get_template(metadata.index_template)
-        relac_config = self.database.get_relac_config()
+        relac_config = self.relac_config
         borrowed_loans = []
         if relac_config.owner_obj is not None:
             borrowed_loans = [
@@ -183,7 +194,7 @@ class Relac:
             extra_borrowed_loans.append((owner, owner_loans))
         html = template.render(
             db=self.database,
-            models=relac_models,
+            models=app.get_models(),
             reading_challenges=reading_challenges,
             reading_sessions=reading_sessions,
             currently_reading=[

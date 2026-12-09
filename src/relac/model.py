@@ -6,8 +6,10 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import Enum
-from typing import ClassVar, Literal, override
+from typing import ClassVar, override
 
+from fast_as_code import FastAsCodeModel
+from fast_as_code.model import LintingFinding, ResolvableField
 from pydantic import (
     AnyHttpUrl,
     BaseModel,
@@ -22,23 +24,8 @@ from relac.data_helpers import (
     _format_enum_label,
     _format_isbn,
 )
-from relac.exceptions import DoubleModelNameError
 
-relac_models: dict[str, type[ResourceBase]] = {}
-
-
-def register_model[TResource: ResourceBase](
-    model_name: str,
-) -> Callable[[type[TResource]], type[TResource]]:
-    """Decorator to register a model for data."""
-
-    def model_decorator(class_: type[TResource]) -> type[TResource]:
-        if model_name in relac_models:
-            raise DoubleModelNameError(model_name)
-        relac_models[model_name] = class_
-        return class_
-
-    return model_decorator
+from .fast_as_code_obj import app
 
 
 class ResourceAvailability(Enum):
@@ -83,16 +70,6 @@ def _aggregate_availability(
         return ResourceAvailability.AVAILABLE_TO_BUY
 
     return ResourceAvailability.UNAVAILABLE
-
-
-@dataclass
-class ResolvableField:
-    """Field that can be resolved."""
-
-    source_field: str
-    destination_field: str
-    type: Literal['many-to-many', 'one-to-many', 'one-to-none', 'many-to-none']
-    populates_back: str | None = None
 
 
 def search_detail(name: str, value: str | None) -> str:
@@ -160,15 +137,6 @@ class SearchIndexData:
     extra_data: list[SearchIndexData] | None = None
 
 
-@dataclass
-class LintingFinding:
-    """Class for a Linting Error."""
-
-    id: str
-    resource_id: str | None
-    error: str
-
-
 class Link(BaseModel):
     """A link with a title and URL."""
 
@@ -177,24 +145,10 @@ class Link(BaseModel):
     link_type: str | None = None
 
 
-class ResourceBase(BaseModel):
+class ResourceBase(FastAsCodeModel):
     """Base model for resources."""
 
-    id: str | None = Field(default=None, exclude=False)
     links: list[Link] | None = None
-    resource_linting_ignores: list[str] | None = None
-
-    def get_linting_findings(
-        self, use_ignores: bool = True
-    ) -> list[LintingFinding]:
-        """Get linting findings."""
-        findings = self.linting_findings
-        ignores = self.resource_linting_ignores or []
-        return [
-            finding
-            for finding in findings
-            if finding.id not in ignores or not use_ignores
-        ]
 
     def get_neat_dump(self) -> dict:
         """Get a "neat" model dump."""
@@ -202,11 +156,6 @@ class ResourceBase(BaseModel):
             'id': self.id,
             'links': [link.model_dump() for link in self.links or []],
         }
-
-    @property
-    def linting_findings(self) -> list[LintingFinding]:
-        """Get linting findings for the model."""
-        return []
 
     def _get_resource_type(self) -> str:
         """Get the resource type for this object."""
@@ -272,7 +221,7 @@ class LabelledResource(ResourceBase):
         return [label.name for label in self.label_objs]
 
 
-@register_model('relac')
+@app.register_model('relac')
 class RelacConfig(ResourceBase):
     """Model for Relac configuration."""
 
@@ -313,7 +262,7 @@ class ContributorState(Enum):
     DECEASED = 'deceased'
 
 
-@register_model('contributor')
+@app.register_model('contributor')
 class Contributor(LabelledResource):
     """Model for a contributor."""
 
@@ -544,7 +493,7 @@ class StoryStructure(BaseModel):
     pacing: WorkPacing
 
 
-@register_model('location')
+@app.register_model('location')
 class Location(ResourceBase):
     """Model for a location."""
 
@@ -600,7 +549,7 @@ def split_character_name(name: str) -> tuple[str, str | None]:
     return parts[0], parts[1] if len(parts) > 1 else None
 
 
-@register_model('character')
+@app.register_model('character')
 class Character(ResourceBase):
     """A character in a story."""
 
@@ -862,7 +811,7 @@ class ChapterAnalysisPage:
         return f'Chapter {entry.number}'
 
 
-@register_model('quote')
+@app.register_model('quote')
 class Quote(ResourceBase):
     """A quote from a contributor."""
 
@@ -960,7 +909,7 @@ class WorkPart(BaseModel):
     title: str
 
 
-@register_model('work')
+@app.register_model('work')
 class Work(LabelledResource):
     """Model for a work."""
 
@@ -1325,7 +1274,7 @@ class WorkEditionType(Enum):
         return None
 
 
-@register_model('work_edition')
+@app.register_model('work_edition')
 class WorkEdition(LabelledResource):
     """A edition for a work."""
 
@@ -1478,7 +1427,7 @@ class WorkEdition(LabelledResource):
         return statistics.mean(ratings)
 
 
-@register_model('collection')
+@app.register_model('collection')
 class BookCollection(LabelledResource):
     """A collection of books."""
 
@@ -1530,7 +1479,7 @@ class BookCollection(LabelledResource):
         return statistics.mean(rated_ratings)
 
 
-@register_model('publisher')
+@app.register_model('publisher')
 class BookPublisher(ResourceBase):
     """Model for a publisher."""
 
@@ -1579,7 +1528,7 @@ class BookLocationType(Enum):
     WEB = 'web'
 
 
-@register_model('book_location')
+@app.register_model('book_location')
 class BookLocation(ResourceBase):
     """A location where an owned book can be accessed."""
 
@@ -1726,7 +1675,7 @@ class BookOwner(BaseModel):
         return [loan for loan in self.loans if loan.returned_on is None]
 
 
-@register_model('book')
+@app.register_model('book')
 class Book(LabelledResource):
     """A book."""
 
@@ -1987,7 +1936,7 @@ class Rating(BaseModel):
     note: str | None = None
 
 
-@register_model('reading_session')
+@app.register_model('reading_session')
 class ReadingSession(LabelledResource):
     """A reading session."""
 
@@ -2128,7 +2077,7 @@ class ReadingSession(LabelledResource):
         return None if len(ratings) == 0 else statistics.mean(ratings)
 
 
-@register_model('label')
+@app.register_model('label')
 class Label(ResourceBase):
     """A label."""
 
@@ -2207,7 +2156,7 @@ class ReadingListItem(BaseModel):
             self.work_obj = self.work_edition_obj.work_obj
 
 
-@register_model('reading_list')
+@app.register_model('reading_list')
 class ReadingList(LabelledResource):
     """A list of resources."""
 
@@ -2442,7 +2391,7 @@ class Availability(Enum):
     INDIRECTLY_AVAILABLE = 'indirectly'
 
 
-@register_model('owner')
+@app.register_model('owner')
 class Owner(LabelledResource):
     """Model for a owner."""
 
@@ -2502,7 +2451,7 @@ class SeriesItem(BaseModel):
     ]
 
 
-@register_model('series')
+@app.register_model('series')
 class Series(LabelledResource):
     """A serie of works."""
 
@@ -2669,11 +2618,11 @@ class AllResourceSpec[T: ResourceBase](CompountResourceSpec[T]):
 
 ReadingSessionSpec = ResourceSpec[ReadingSession]
 
-register_model('reading_session_any_spec')(AnyResourceSpec[ReadingSession])
-register_model('reading_session_all_spec')(AllResourceSpec[ReadingSession])
+app.register_model('reading_session_any_spec')(AnyResourceSpec[ReadingSession])
+app.register_model('reading_session_all_spec')(AllResourceSpec[ReadingSession])
 
 
-@register_model('reading_session_is_finished')
+@app.register_model('reading_session_is_finished')
 class IsFinishedReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession is finished."""
 
@@ -2683,7 +2632,7 @@ class IsFinishedReadingSessionSpec(ReadingSessionSpec):
         return obj.state == ReadingState.FINISHED
 
 
-@register_model('reading_session_started_after')
+@app.register_model('reading_session_started_after')
 class StartedAfterReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession is start after a specific date."""
 
@@ -2697,7 +2646,7 @@ class StartedAfterReadingSessionSpec(ReadingSessionSpec):
         return obj.startdate >= self.date
 
 
-@register_model('reading_session_started_before')
+@app.register_model('reading_session_started_before')
 class StartedBeforeReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession is start after a specific date."""
 
@@ -2711,7 +2660,7 @@ class StartedBeforeReadingSessionSpec(ReadingSessionSpec):
         return obj.startdate <= self.date
 
 
-@register_model('reading_session_finished_after')
+@app.register_model('reading_session_finished_after')
 class FinishedAfterReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession is finished after a specific date."""
 
@@ -2725,7 +2674,7 @@ class FinishedAfterReadingSessionSpec(ReadingSessionSpec):
         return obj.enddate >= self.date
 
 
-@register_model('reading_session_finished_before')
+@app.register_model('reading_session_finished_before')
 class FinishedBeforeReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession is finished before a specific date."""
 
@@ -2739,7 +2688,7 @@ class FinishedBeforeReadingSessionSpec(ReadingSessionSpec):
         return obj.enddate <= self.date
 
 
-@register_model('reading_session_edition_language')
+@app.register_model('reading_session_edition_language')
 class SpecificLanguageReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession has a edition of a specific language."""
 
@@ -2753,7 +2702,7 @@ class SpecificLanguageReadingSessionSpec(ReadingSessionSpec):
         return obj.work_edition_obj.language == self.language
 
 
-@register_model('reading_session_no_start_date')
+@app.register_model('reading_session_no_start_date')
 class NoStartDateReadingSessionSpec(ReadingSessionSpec):
     """Check if the work edition has no startdate."""
 
@@ -2763,7 +2712,7 @@ class NoStartDateReadingSessionSpec(ReadingSessionSpec):
         return obj.startdate is None
 
 
-@register_model('reading_session_no_end_date')
+@app.register_model('reading_session_no_end_date')
 class NoEndDateReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession has a no enddate."""
 
@@ -2773,7 +2722,7 @@ class NoEndDateReadingSessionSpec(ReadingSessionSpec):
         return obj.enddate is None
 
 
-@register_model('reading_session_edition_type')
+@app.register_model('reading_session_edition_type')
 class SpecificTypeReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession has a edition of a specific type."""
 
@@ -2787,7 +2736,7 @@ class SpecificTypeReadingSessionSpec(ReadingSessionSpec):
         return obj.work_edition_obj.edition_type == self.edition_type
 
 
-@register_model('reading_session_work_category')
+@app.register_model('reading_session_work_category')
 class SpecificWorkCategoryReadingSessionSpec(ReadingSessionSpec):
     """Determines if a ReadingSession has a work of a specific category."""
 
@@ -2818,7 +2767,7 @@ class ReadingChallengeResult(Enum):
     IN_PROGRESS = 3
 
 
-@register_model('reading_challenge')
+@app.register_model('reading_challenge')
 class ReadingChallenge(ResourceBase):
     """Model for a reading challenge."""
 
