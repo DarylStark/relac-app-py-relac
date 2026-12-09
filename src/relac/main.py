@@ -2,6 +2,7 @@
 
 import sys
 from collections import Counter
+from enum import Enum
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -9,6 +10,16 @@ from rich.console import Console
 from typer import Context, Option, Typer
 
 from relac.exceptions import RelacError
+from relac.mcp_model import McpModel
+from relac.model import (
+    Book,
+    BookCollection,
+    Contributor,
+    ReadingList,
+    Series,
+    Work,
+    WorkEdition,
+)
 from relac.yaml_repo_loader import YamlRepoLoader
 
 from .relac import Relac
@@ -20,7 +31,9 @@ app = Typer(name='relac')
 def context(
     ctx: Context,
     project_path: Path = Option(
-        default=Path('.'), help='The diretory with the YAML definitions.'
+        default=Path('.'),
+        help='The diretory with the YAML definitions.',
+        envvar='RELAC_PROJECT_PATH',
     ),
 ) -> None:
     """Default context for all CLI operations."""
@@ -44,6 +57,48 @@ def create_static_webpage(ctx: Context, output: Path) -> None:
     relac: Relac = ctx.obj['relac']
     theme_module = 'relac_theme_default'  # TODO: Make this configurable
     relac.create_static_webpage(theme_module=theme_module, output=output)
+
+
+class McpTransport(Enum):
+    """The supported MCP transports."""
+
+    STDIO = 'stdio'
+    STREAMABLE_HTTP = 'streamable-http'
+
+
+@app.command(
+    name='start-mcp-server',
+    help='Start the MCP server for the Relac repository',
+)
+def start_mcp_server(
+    ctx: Context,
+    transport: McpTransport = Option(
+        default=McpTransport.STDIO, help='The MCP transport mode'
+    ),
+) -> None:
+    """Start the MCP server."""
+    console: Console = ctx.obj['console']
+    try:
+        from .mcp_server import create_mcp_server  # noqa: I001, PLC0415
+    except ImportError:
+        console.print(
+            '[red][b]ERROR:[/b] MCP not installed! Install '
+            r'with `pip install relac\[mcp]`[/red]',
+        )
+        sys.exit(1)
+
+    mcp_models = [
+        McpModel(name='books', model=Book),
+        McpModel(name='reading_lists', model=ReadingList),
+        McpModel(name='works', model=Work),
+        McpModel(name='work_editions', model=WorkEdition),
+        McpModel(name='contributors', model=Contributor),
+        McpModel(name='book_collections', model=BookCollection),
+        McpModel(name='series', model=Series),
+    ]
+
+    mcp = create_mcp_server(ctx.obj['relac'], models=mcp_models)
+    mcp.run(transport=transport.value)
 
 
 @app.command(name='validate', help='Validate the Relac repository')

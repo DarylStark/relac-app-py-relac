@@ -196,6 +196,13 @@ class ResourceBase(BaseModel):
             if finding.id not in ignores or not use_ignores
         ]
 
+    def get_neat_dump(self) -> dict:
+        """Get a "neat" model dump."""
+        return {
+            'id': self.id,
+            'links': [link.model_dump() for link in self.links or []],
+        }
+
     @property
     def linting_findings(self) -> list[LintingFinding]:
         """Get linting findings for the model."""
