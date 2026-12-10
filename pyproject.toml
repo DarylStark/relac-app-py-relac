@@ -5,7 +5,7 @@ description = "Add your description here"
 authors = [{ name = "Daryl Stark", email = "daryl@dstark.nl" }]
 requires-python = ">=3.15"
 dependencies = [
-    "fast-as-code",
+    "fast-as-code>=0.1.0",
     "isbnlib2>=3.11.24",
     "jinja2>=3.1.6",
     "markdown-it-py>=4.2.0",
@@ -29,9 +29,6 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = ["relac", "relac_theme_default"]
-
-[tool.uv.sources]
-fast-as-code = { git = "https://github.com/DarylStark/fast-as-code-lib-py-fast-as-code.git" }
 
 [tool.ruff]
 line-length = 80
