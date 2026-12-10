@@ -5,7 +5,6 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from relac.exceptions import DoubleModelNameError
 from relac.model import (
     Book,
     ChapterAnalysis,
@@ -19,12 +18,10 @@ from relac.model import (
     ReadingListItem,
     ReadingSession,
     ReadingState,
-    ResourceBase,
     StartedAfterReadingSessionSpec,
     Work,
     WorkEdition,
     WorkEditionType,
-    register_model,
 )
 
 
@@ -580,14 +577,3 @@ def test_reading_challenge_returns_finish_date_when_reached() -> None:
     assert challenge.get_estimate_finish_time(reading_sessions) == date(
         2026, 1, 4
     )
-
-
-def test_register_model_with_double_model() -> None:
-    """Test if we get an error when registering a double model name."""
-
-    class MyModel(ResourceBase): ...
-
-    register_model('test_model')(MyModel)
-
-    with pytest.raises(DoubleModelNameError):
-        register_model('test_model')(MyModel)

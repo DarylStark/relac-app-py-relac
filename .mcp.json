@@ -1,0 +1,20 @@
+{
+	"mcpServers": {
+		"context7": {
+			"url": "https://mcp.context7.com/mcp/oauth",
+			"type": "http"
+		},
+		"relac": {
+			"type": "stdio",
+			"command": "uv",
+			"args": [
+				"run",
+				"relac",
+				"start-mcp-server"
+			],
+			"env": {
+				"RELAC_PROJECT_PATH": "/workspaces/relac-app-py-relac/tests/simple_project"
+			}
+		}
+	}
+}

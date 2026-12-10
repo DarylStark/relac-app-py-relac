@@ -1,0 +1,13 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Start MCP server inspector",
+            "type": "shell",
+            "command": "npx @modelcontextprotocol/inspector uv run relac --project-path tests/simple_project/ start-mcp-server",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        }
+    ]
+}

@@ -13,6 +13,9 @@
                 "create-static-webpage",
                 "${workspaceFolder}/out"
             ],
+            "env": {
+                "RELAC_PROJECT_PATH": "/home/developer/relac-cac-yml-book-list/src"
+            },
             "cwd": "${workspaceFolder}/tests/simple_project",
             "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal"
